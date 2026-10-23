@@ -854,6 +854,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 							if (inlineText) {
 								targetArray.push({ type: 'paragraph', text: inlineText, inlines });
 							}
+							for (const n of currentInlineNodes) consumed.add(n);
 							currentInlineNodes = [];
 						}
 						traverse(child, targetArray);
@@ -868,8 +869,8 @@ export async function collectWebpage(mode = 'main', options = {}) {
 				if (inlineText) {
 					targetArray.push({ type: 'paragraph', text: inlineText, inlines });
 				}
+				for (const n of currentInlineNodes) consumed.add(n);
 			}
-			consumed.add(node);
 			return;
 		}
 
@@ -941,7 +942,10 @@ export async function collectWebpage(mode = 'main', options = {}) {
 						currentTop += step;
 						await setScrollerPos(currentTop);
 						traverse(root, blocks);
-						if (scroller.scrollTop === prevScrollTop && currentTop > scroller.scrollHeight) {
+						if (
+							scroller.scrollTop === prevScrollTop ||
+							scroller.scrollTop + clientH >= scroller.scrollHeight - 15
+						) {
 							break;
 						}
 						prevScrollTop = scroller.scrollTop;
