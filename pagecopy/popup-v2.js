@@ -124,7 +124,11 @@ async function copy(format) {
 				func: collectWebpage,
 				args: [mode, { deepCapture }]
 			});
-			await write(r?.[0]?.result, format);
+			const result = r?.[0]?.result;
+			if (!result) {
+				throw new Error('No content could be extracted from this page. Try reloading the tab.');
+			}
+			await write(result, format);
 		}
 	} catch (error) {
 		message(String(error?.message || 'Extraction or clipboard copy failed.'), 'error');

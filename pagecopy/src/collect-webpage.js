@@ -20,7 +20,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 	// Checks if an element is currently rendered and visible to the user.
 	const shown = (node) => {
 		if (!(node instanceof Element)) return false;
-		if (node.hidden || node.getAttribute('aria-hidden') === 'true' || node.closest('[inert], script, style, template, noscript')) return false;
+		if (node.hidden || (node !== document.body && node !== document.documentElement && node.getAttribute('aria-hidden') === 'true') || node.closest('[inert], script, style, template, noscript')) return false;
 		try {
 			const s = getComputedStyle(node);
 			if (s.display === 'none' || s.visibility === 'hidden') return false;
@@ -40,8 +40,8 @@ export async function collectWebpage(mode = 'main', options = {}) {
 	let root = null;
 	const ignoredSelector =
 		mode === 'entire'
-			? 'script, style, template, noscript, [inert]'
-			: 'nav, aside, [role="navigation"], [role="banner"], [role="toolbar"], [role="menubar"], [role="menu"], [role="dialog"], [role="alertdialog"], script, style, template, noscript, [inert]';
+			? 'head, script, style, template, noscript, [inert]'
+			: 'head, nav, aside, [role="navigation"], [role="banner"], [role="toolbar"], [role="menubar"], [role="menu"], [role="dialog"], [role="alertdialog"], script, style, template, noscript, [inert]';
 
 	if (mode === 'entire') {
 		root = document.body || document.documentElement;
@@ -487,8 +487,12 @@ export async function collectWebpage(mode = 'main', options = {}) {
 
 	// Check whether an element contains block-level elements or is a composite container.
 	function hasBlockChildren(el) {
-		if (!el.children || !el.children.length) return false;
-		return el.children.some((child) => !isInlineElement(child));
+		const children = el.children;
+		if (!children || !children.length) return false;
+		for (let i = 0; i < children.length; i++) {
+			if (!isInlineElement(children[i])) return true;
+		}
+		return false;
 	}
 
 	// Extract nested list items preserving depth and numbering.

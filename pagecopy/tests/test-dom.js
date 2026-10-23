@@ -1,3 +1,29 @@
+export class MockHTMLCollection {
+	constructor(elements) {
+		for (let i = 0; i < elements.length; i++) {
+			this[i] = elements[i];
+		}
+		this.length = elements.length;
+	}
+
+	item(index) {
+		return this[index] || null;
+	}
+
+	indexOf(element) {
+		for (let i = 0; i < this.length; i++) {
+			if (this[i] === element) return i;
+		}
+		return -1;
+	}
+
+	*[Symbol.iterator]() {
+		for (let i = 0; i < this.length; i++) {
+			yield this[i];
+		}
+	}
+}
+
 export class MockNode {
 	constructor(nodeType) {
 		this.nodeType = nodeType;
@@ -24,7 +50,7 @@ export class MockNode {
 	}
 
 	get children() {
-		return this.childNodes.filter((n) => n.nodeType === 1);
+		return new MockHTMLCollection(this.childNodes.filter((n) => n.nodeType === 1));
 	}
 
 	get firstElementChild() {
@@ -215,7 +241,7 @@ export class MockElement extends MockNode {
 
 	get cells() {
 		if (this.tagName !== 'TR') return [];
-		return this.children.filter((c) => c.tagName === 'TD' || c.tagName === 'TH');
+		return [...this.children].filter((c) => c.tagName === 'TD' || c.tagName === 'TH');
 	}
 
 	get options() {

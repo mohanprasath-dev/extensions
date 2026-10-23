@@ -9,13 +9,13 @@
 <body>
   <main class="popup-shell">
     <header class="product-header">
-      <img class="brand-icon" src="icons/icon-48.png" alt="">
-      <div>
+      <img class="brand-icon" src="icons/icon-48.png" alt="" width="30" height="30">
+      <div class="header-content">
         <div class="title-row">
           <h1>PageCopy</h1>
           <span class="site-label">WEB + PDF</span>
         </div>
-        <p>Copy readable web content without manual selection.</p>
+        <p class="tagline">Copy readable content with structure</p>
       </div>
     </header>
 
@@ -24,49 +24,58 @@
       <span id="page-status-text">Checking active page…</span>
     </section>
 
-    <label class="mode-label" for="extraction-mode">Extraction mode</label>
-    <select id="extraction-mode">
-      <option value="main">Main content</option>
-      <option value="entire">Entire page</option>
-      <option value="links">Links only</option>
-    </select>
+    <div class="controls-panel">
+      <div class="mode-row">
+        <label class="mode-label" for="extraction-mode">Mode</label>
+        <select id="extraction-mode">
+          <option value="main">Main content</option>
+          <option value="entire">Entire page</option>
+          <option value="links">Links only</option>
+        </select>
+      </div>
 
-    <label class="deep-capture-label" for="deep-capture-toggle" title="Temporarily expand supported collapsed sections to capture their contents, then restore their original states">
-      <input type="checkbox" id="deep-capture-toggle">
-      <span class="deep-capture-info">
-        <strong>Deep Capture — Include collapsed content</strong>
-        <small>Temporarily expands supported sections while collecting contents, then restores their original states.</small>
-      </span>
-    </label>
+      <label class="deep-capture-label" for="deep-capture-toggle" title="Temporarily expand supported collapsed sections while collecting contents, then restore their original states">
+        <input type="checkbox" id="deep-capture-toggle">
+        <span class="deep-capture-info">
+          <strong>Deep Capture</strong>
+          <small>Include collapsed sections</small>
+        </span>
+      </label>
+    </div>
 
     <section class="actions" aria-label="Copy format">
-      <button class="copy-action" id="copy-markdown" type="button" disabled>
+      <button class="copy-action primary-action" id="copy-markdown" type="button" disabled>
         <span class="action-icon" aria-hidden="true">⌘</span>
-        <span>
+        <span class="action-details">
           <strong>Copy as Markdown</strong>
-          <small>Preserve headings, lists, links and code blocks.</small>
+          <small>Preserve headings, lists, code &amp; tables</small>
         </span>
       </button>
-      <button class="copy-action" id="copy-text" type="button" disabled>
+      <button class="copy-action secondary-action" id="copy-text" type="button" disabled>
         <span class="action-icon" aria-hidden="true">¶</span>
-        <span>
+        <span class="action-details">
           <strong>Copy as Plain Text</strong>
-          <small>Get clean text that is easy to paste anywhere.</small>
+          <small>Clean, unformatted text for pasting</small>
         </span>
       </button>
     </section>
 
-    <button class="import-action" id="import-file" type="button">Import PDF or text file</button>
-    <input id="file-picker" type="file" accept=".pdf,.txt,.md,.csv,.json,.xml,application/pdf,text/plain,text/markdown,text/csv,application/json,application/xml" hidden>
-    <button class="support-action" id="support-pagecopy" type="button" hidden>Support PageCopy</button>
+    <div class="utility-row">
+      <button class="import-action" id="import-file" type="button">
+        <span class="import-icon" aria-hidden="true">↑</span>
+        <span>Import PDF or text file</span>
+      </button>
+      <input id="file-picker" type="file" accept=".pdf,.txt,.md,.csv,.json,.xml,application/pdf,text/plain,text/markdown,text/csv,application/json,application/xml" hidden>
+      <button class="support-action" id="support-pagecopy" type="button" hidden>Support PageCopy</button>
+    </div>
 
     <p id="operation-status" class="operation-status" role="status" aria-live="polite">Ready when you are.</p>
 
-    <footer>
-      <span aria-hidden="true">⌁</span>
-      <div>
-        Processed locally. Your page content is not uploaded.<br>
-        <span>Only content available in the rendered page can be copied.</span>
+    <footer class="popup-footer">
+      <span class="footer-icon" aria-hidden="true">🔒</span>
+      <div class="footer-copy">
+        Processed locally. No page content is uploaded.<br>
+        <span>Copies only content rendered in the active page.</span>
       </div>
     </footer>
   </main>
