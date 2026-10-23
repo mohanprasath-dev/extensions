@@ -1,29 +1,46 @@
 # PageCopy
 
-Copy the page. Keep the structure. PageCopy is a local-first Chrome extension for copying currently rendered web content as Markdown or plain text, with local PDF and text-file import.
+Copy the page. Keep the structure. PageCopy is a local-first Chrome extension for copying currently rendered web content as Markdown or plain text, with Deep Capture for collapsed sections and local PDF/text file import.
 
 ## Features
 
-- Main Content, Entire Page, and Links Only web extraction modes
-- Local PDF, TXT, MD, CSV, JSON, and XML import; PDFs use bundled PDF.js 5.4.296 (Apache-2.0, notice in `vendor/pdfjs/LICENSE`)
-- Structured headings, lists, quotes, code blocks, links, and tables where available in the rendered DOM
-- Local-only extraction, formatting, and clipboard writing
-- Dark-mode, reduced-motion, keyboard, and screen-reader support
-- No account, backend, analytics, storage, content script, or background worker
+- **Main Content, Entire Page, and Links Only** extraction modes
+- **Deep Capture — Include collapsed content**: Temporarily expands supported native `<details>`, nested disclosures, Notion toggle blocks, and custom accordions, extracts full contents in document order, and reliably restores original disclosure states
+- **First-class code extraction**: Captures inline code, `<pre>` blocks, syntax-highlighted containers (Prism, Monaco, Rouge, Highlight.js, Notion code blocks) while preserving exact indentation, line breaks, programming language metadata, and collision-resistant backtick fences
+- **Dropdown option extraction**: Extracts native `<select>` options and `<optgroup>` hierarchies or custom listboxes without copying user form input
+- **Rich block support**: Headings (h1–h6), paragraphs with inline code and hyperlinks, ordered and unordered nested lists, tables with escaping, blockquotes, callouts/admonitions, image alternative text, accessible open shadow roots, and same-origin frames
+- **Local PDF, TXT, MD, CSV, JSON, and XML import**: Selectable text PDFs use bundled PDF.js 5.4.296 (Apache-2.0, notice in `vendor/pdfjs/LICENSE`)
+- **Extraction metadata & specific warnings**: Accurate counts of blocks, code blocks, and expanded sections, with specific warnings for unsupported controls, safety limits, or virtualized regions
+- **Privacy-first & local-only**: No account, remote server, telemetry, background worker, or persistent storage; page content is processed strictly in-memory during the copy operation
+- **Accessible design**: Dark-mode, reduced-motion, keyboard, and screen-reader support
 
-## Supported pages and limitations
+## Deep Capture & Supported Expanders
 
-PageCopy supports ordinary HTTP(S) pages, including Notion. It only accesses the active page after a user clicks the extension. It does not scroll, expand controls, call private APIs, or access cookies. Long virtualized pages, closed shadow roots, collapsed disclosures, complex layouts, and scanned PDFs can be incomplete; the popup warns where it can detect that condition. PDF tab retrieval is attempted only for obvious PDF URLs; use Import PDF if it fails.
+When **Deep Capture** is enabled:
+1. **Native disclosures (`<details>`)**: Records initial open/closed states and temporarily removes grouped `name` attributes so opening one does not close sibling disclosures. Restores original disclosure states and names in reverse order after extraction or upon any error.
+2. **Notion toggles**: Requires reliable structural evidence before expanding controls (`.notion-toggle-block`, toggle triangle buttons, toggle headers); explicitly rejects generic `[data-block-id]` attributes on ordinary blocks so ordinary Notion content and menus are never clicked.
+3. **Custom accordions**: Detects controls with `aria-expanded="false"` having explicit `aria-controls` referencing an adjacent content panel or accordion item.
+4. **Safety exclusions**: Navigation menus, tabs, toolbar controls, destructive actions, forms, dialogs, and unrecognized buttons are strictly excluded and never clicked.
+5. **State restoration & error tracking**: Restores original window/container scroll positions and collapsed states in a `try ... finally` block. If any control fails to restore, the count is tracked and reported honestly in warnings rather than falsely claiming guaranteed restoration.
+6. **Bounded operations**: Multi-pass expansion with configurable safety limits (up to 50 expanders and bounded wait times) to ensure responsiveness.
+
+## Limitations
+
+- **Browser-internal pages**: Cannot access or inject into `chrome://`, `edge://`, `about:`, or Chrome Web Store pages due to browser security restrictions.
+- **Closed shadow roots & cross-origin iframes**: Content inside closed shadow roots or cross-origin iframes blocked by the Same-Origin Policy cannot be read.
+- **Complex virtualized content**: For infinite-scroll or virtualized pages where DOM nodes are unmounted outside the viewport, unrendered blocks may not be present in the DOM; PageCopy detects and warns about this condition.
+- **Scanned PDFs**: Image-only or scanned PDFs without selectable text require an OCR tool.
 
 ## Install and use
 
 1. Open Google Chrome and visit `chrome://extensions`.
 2. Turn on **Developer mode**.
 3. Click **Load unpacked** and select this `pagecopy/` directory (the folder containing `manifest.json`).
-4. Pin PageCopy if desired, open a Notion page, and click its toolbar icon.
-5. Choose **Copy as Markdown** or **Copy as Plain Text**, then paste and verify the result.
+4. Pin PageCopy, open any webpage or Notion document, and click its toolbar icon.
+5. Choose your mode (**Main content**, **Entire page**, or **Links only**) and toggle **Deep Capture** if you want to include collapsed sections.
+6. Click **Copy as Markdown** or **Copy as Plain Text**, then paste and verify the result.
 
-After source changes, click Reload for PageCopy in `chrome://extensions`, then reopen its popup. To remove it, use Remove on the same page. Chrome Web Store publishing requires a separate review and submission; this project has not been published.
+After source changes, click **Reload** for PageCopy in `chrome://extensions`, then reopen its popup.
 
 ## Development and tests
 
@@ -34,28 +51,36 @@ cd pagecopy
 npm test
 ```
 
-The dependency-free tests cover formatter behavior, manifest references, icon dimensions, permissions, and docs. See [manual-testing.md](docs/manual-testing.md) for required real-browser acceptance checks.
+The dependency-free tests cover:
+- Formatter behavior, list nesting, table escaping, code fences, inline tokens
+- Nested native `<details>` and grouped disclosures with `name` attribute
+- Nested custom accordions and validated Notion toggle adapters
+- Dynamic async content rendering and mutation detection
+- Code blocks in collapsed sections (exact whitespace, indentation, languages)
+- Unsafe link rejection (`javascript:`, etc.) and relative URL resolution
+- Dropdown options and optgroups extraction
+- Safety exclusions (preventing clicks on navigation, submit, tabs, or delete controls)
+- State restoration after successful capture and after extraction errors
+- Timeout and operation safety limits
+- Manifest permissions and local asset verification
+
+See [manual-testing.md](docs/manual-testing.md) for Chrome manual acceptance checks.
 
 ## Permissions and privacy
 
-- `activeTab`: temporary access to the active page after the toolbar interaction.
-- `scripting`: runs the collector only after a copy action.
-- `clipboardWrite`: writes the final text only after collection and formatting succeed.
+- `activeTab`: Temporary access to the active page only after user clicks the extension popup.
+- `scripting`: Runs the collector only after a copy action is triggered.
+- `clipboardWrite`: Writes the formatted text directly to the clipboard.
 
-There are no broad host permissions, network requests, telemetry, persistent page storage, or remote code. Extraction and formatting happen in the browser, and page content is retained only during the copy operation. These are implementation properties, not an independent security audit.
-
-## Donations
-
-Donations are optional. Set a real public `https://buymeacoffee.com/...` page in `src/donation.js`; otherwise the Support PageCopy button is hidden. Create a Buy Me a Coffee creator account, configure payouts there, and copy its public page URL. No payment or supporter data is handled by PageCopy.
-
-## Architecture
-
-`popup.js` validates the active tab, calls the self-contained collector through `chrome.scripting.executeScript`, formats structured results from `src/formatters.js`, and writes the nonempty result to the Clipboard API. `src/collect-page.js` runs in the page context and returns only serializable structured data. Details are in [architecture.md](docs/architecture.md).
+There are no broad host permissions, network requests, telemetry, persistent storage, or remote code. All processing happens entirely within the user's browser session.
 
 ## Repository structure
 
-`popup.*` holds the interface, `src/` holds collection and formatting, `icons/` and `assets/` hold local branding, `tests/` holds Node tests, and `docs/` holds design and QA notes.
-
-## Troubleshooting and roadmap
-
-Reload the extension after edits; reload Notion if Chrome reports access failure. Make sure the tab is a supported Notion URL and the popup is newly opened. Future work could improve Notion DOM coverage and add carefully tested site support, while preserving least-privilege access.
+- `manifest.json`: Manifest V3 extension configuration
+- `popup.html`, `popup.css`, `popup-v2.js`: Extension user interface
+- `src/collect-webpage.js`: Injected DOM traversal, Deep Capture expansion, and block collector
+- `src/formatters.js`: Pure Markdown and plain text formatting engine
+- `src/pdf.js`: Bundled PDF.js integration and text file parsers
+- `src/donation.js`: Optional Buy Me a Coffee link configuration
+- `tests/`: Automated unit and integration test suite
+- `docs/`: Architecture and manual QA documentation
