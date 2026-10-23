@@ -118,6 +118,9 @@ export async function collectWebpage(mode = 'main', options = {}) {
 			if (scroller) {
 				if (typeof scroller.scrollTop === 'number' && scroller.scrollTop !== origScrollerTop) {
 					scroller.scrollTop = origScrollerTop;
+					try {
+						scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
+					} catch {}
 				}
 				if (typeof scroller.scrollLeft === 'number' && scroller.scrollLeft !== origScrollerLeft) {
 					scroller.scrollLeft = origScrollerLeft;
@@ -149,14 +152,26 @@ export async function collectWebpage(mode = 'main', options = {}) {
 			typeof scroller.scrollHeight === 'number' &&
 			scroller.scrollHeight > (scroller.clientHeight || 800) * 1.8);
 
+	// Helper to scroll scroller and dispatch scroll events for React virtualized lists
+	const setScrollerPos = async (pos) => {
+		if (!scroller) return;
+		if (typeof scroller.scrollTop === 'number') scroller.scrollTop = pos;
+		try {
+			scroller.dispatchEvent(new Event('scroll', { bubbles: true }));
+		} catch {}
+		if (typeof window !== 'undefined') {
+			if (typeof window.scrollTo === 'function') window.scrollTo(0, pos);
+			try {
+				window.dispatchEvent(new Event('scroll'));
+			} catch {}
+		}
+		await sleep(130);
+	};
+
 	// If page is virtualized and was scrolled down, scroll back to the top so all top blocks are rendered
 	if (isVirtualized && scroller && (origScrollerTop > 0 || origScrollY > 0)) {
 		try {
-			if (typeof scroller.scrollTop === 'number') scroller.scrollTop = 0;
-			if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
-				window.scrollTo(0, 0);
-			}
-			await sleep(100);
+			await setScrollerPos(0);
 		} catch {}
 	}
 
@@ -916,17 +931,20 @@ export async function collectWebpage(mode = 'main', options = {}) {
 				typeof scroller.clientHeight === 'number'
 			) {
 				const clientH = scroller.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 800);
-				const scrollH = scroller.scrollHeight;
-				if (scrollH > clientH * 1.4) {
-					const maxSweepTime = Date.now() + 2500;
+				if (scroller.scrollHeight > clientH * 1.3) {
+					const maxSweepTime = Date.now() + 6000;
 					let currentTop = scroller.scrollTop || 0;
-					const step = Math.max(400, Math.floor(clientH * 0.75));
+					const step = Math.max(400, Math.floor(clientH * 0.8));
+					let prevScrollTop = -1;
 
-					while (currentTop + clientH < scrollH - 10 && Date.now() < maxSweepTime) {
-						currentTop = Math.min(scrollH, currentTop + step);
-						scroller.scrollTop = currentTop;
-						await sleep(60);
+					while (Date.now() < maxSweepTime) {
+						currentTop += step;
+						await setScrollerPos(currentTop);
 						traverse(root, blocks);
+						if (scroller.scrollTop === prevScrollTop && currentTop > scroller.scrollHeight) {
+							break;
+						}
+						prevScrollTop = scroller.scrollTop;
 					}
 				}
 			}
