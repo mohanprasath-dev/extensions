@@ -41,14 +41,19 @@ export async function collectWebpage(mode = 'main', options = {}) {
 	const ignoredSelector =
 		mode === 'entire'
 			? 'head, script, style, template, noscript, [inert]'
-			: 'head, nav, aside, [role="navigation"], [role="banner"], [role="toolbar"], [role="menubar"], [role="menu"], [role="dialog"], [role="alertdialog"], script, style, template, noscript, [inert]';
+			: 'head, nav, aside, [role="navigation"], [role="banner"], [role="toolbar"], [role="menubar"], [role="menu"], [role="dialog"], [role="alertdialog"], .notion-topbar, [class*="notion-topbar"], .notion-sidebar, [class*="notion-sidebar"], [class*="notion-help-button"], a[href="#main"], [class*="skip-to-content"], script, style, template, noscript, [inert]';
 
 	if (mode === 'entire') {
 		root = document.body || document.documentElement;
 	} else {
-		const notionRoot = document.querySelector(
-			'main[role="main"], main, [data-content-editable-leaf]'
-		)?.closest('main, [role="main"], [data-page-content], [class*="notion-page-content"], [class*="notion-scroller"]');
+		const notionPageContent = document.querySelector(
+			'[data-page-content], [class*="notion-page-content"], .notion-page-content'
+		);
+		const notionRoot =
+			notionPageContent ||
+			document
+				.querySelector('main[role="main"], main, [data-content-editable-leaf]')
+				?.closest('main, [role="main"], [data-page-content], [class*="notion-page-content"]');
 		const candidates = [
 			...(notionRoot ? [notionRoot] : []),
 			...document.querySelectorAll(
@@ -80,9 +85,18 @@ export async function collectWebpage(mode = 'main', options = {}) {
 		};
 	}
 
+	const scroller =
+		(root && root.closest?.('.notion-scroller, [class*="notion-scroller"]')) ||
+		document.querySelector?.('.notion-scroller, [class*="notion-scroller"]') ||
+		document.scrollingElement ||
+		document.documentElement ||
+		document.body;
+
 	// Record original scroll position to restore state upon completion or failure.
 	const origScrollX = typeof window !== 'undefined' ? (window.scrollX ?? window.pageXOffset ?? 0) : 0;
 	const origScrollY = typeof window !== 'undefined' ? (window.scrollY ?? window.pageYOffset ?? 0) : 0;
+	const origScrollerTop = scroller && typeof scroller.scrollTop === 'number' ? scroller.scrollTop : 0;
+	const origScrollerLeft = scroller && typeof scroller.scrollLeft === 'number' ? scroller.scrollLeft : 0;
 	const origRootScrollTop = root && typeof root.scrollTop === 'number' ? root.scrollTop : 0;
 	const origRootScrollLeft = root && typeof root.scrollLeft === 'number' ? root.scrollLeft : 0;
 
@@ -101,7 +115,15 @@ export async function collectWebpage(mode = 'main', options = {}) {
 			if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
 				window.scrollTo(origScrollX, origScrollY);
 			}
-			if (root) {
+			if (scroller) {
+				if (typeof scroller.scrollTop === 'number' && scroller.scrollTop !== origScrollerTop) {
+					scroller.scrollTop = origScrollerTop;
+				}
+				if (typeof scroller.scrollLeft === 'number' && scroller.scrollLeft !== origScrollerLeft) {
+					scroller.scrollLeft = origScrollerLeft;
+				}
+			}
+			if (root && root !== scroller) {
 				if (typeof root.scrollTop === 'number' && root.scrollTop !== origRootScrollTop) {
 					root.scrollTop = origRootScrollTop;
 				}
@@ -114,11 +136,35 @@ export async function collectWebpage(mode = 'main', options = {}) {
 		}
 	});
 
+	// Check for Notion or virtualized scrolling containers
+	const isNotionPage = Boolean(
+		document.querySelector?.(
+			'.notion-app-inner, .notion-scroller, [class*="notion-page-content"], [class*="notion-scroller"]'
+		)
+	);
+	const isVirtualized =
+		isNotionPage ||
+		Boolean(document.querySelector?.('[data-virtualized], [class*="virtualized" i]')) ||
+		(scroller &&
+			typeof scroller.scrollHeight === 'number' &&
+			scroller.scrollHeight > (scroller.clientHeight || 800) * 1.8);
+
+	// If page is virtualized and was scrolled down, scroll back to the top so all top blocks are rendered
+	if (isVirtualized && scroller && (origScrollerTop > 0 || origScrollY > 0)) {
+		try {
+			if (typeof scroller.scrollTop === 'number') scroller.scrollTop = 0;
+			if (typeof window !== 'undefined' && typeof window.scrollTo === 'function') {
+				window.scrollTo(0, 0);
+			}
+			await sleep(100);
+		} catch {}
+	}
+
 	// Determine if a control is dangerous or unrelated (navigation, form actions, auth, deletion, tabs).
 	function isExcludedControl(el) {
 		if (
 			el.closest(
-				'nav, [role="navigation"], header, [role="banner"], footer, [role="contentinfo"], aside, [role="complementary"], [role="toolbar"], [role="menubar"], [role="menu"], [role="dialog"], [role="alertdialog"], form, [role="search"], [role="tablist"]'
+				'nav, [role="navigation"], header, [role="banner"], footer, [role="contentinfo"], aside, [role="complementary"], [role="toolbar"], [role="menubar"], [role="menu"], [role="dialog"], [role="alertdialog"], form, [role="search"], [role="tablist"], .notion-topbar, [class*="notion-topbar"], .notion-sidebar, [class*="notion-sidebar"]'
 			)
 		) {
 			return true;
@@ -348,6 +394,9 @@ export async function collectWebpage(mode = 'main', options = {}) {
 						await waitForContent(info.panel, 70);
 						sectionsProcessed++;
 						expandedInThisPass++;
+						if (isVirtualized && scroller && typeof scroller.scrollTop === 'number' && scroller.scrollTop > 0) {
+							scroller.scrollTop = 0;
+						}
 					} catch {
 						failedExpansions++;
 					}
@@ -366,13 +415,17 @@ export async function collectWebpage(mode = 'main', options = {}) {
 	const blocks = [];
 	const warnings = [];
 	const consumed = new Set();
+	const consumedBlockIds = new Set();
 
 	// Recursively mark all descendants as consumed to prevent duplicate parent/child extraction.
 	function markSubtreeConsumed(el) {
+		if (!el || !(el instanceof Element)) return;
 		consumed.add(el);
+		const bid = el.getAttribute?.('data-block-id');
+		if (bid) consumedBlockIds.add(bid);
 		if (el.children) {
-			for (const child of el.children) {
-				markSubtreeConsumed(child);
+			for (let i = 0; i < el.children.length; i++) {
+				markSubtreeConsumed(el.children[i]);
 			}
 		}
 	}
@@ -538,7 +591,21 @@ export async function collectWebpage(mode = 'main', options = {}) {
 		if (!node || !(node instanceof Element)) return;
 		if (consumed.has(node) || !shown(node) || node.closest(ignoredSelector)) return;
 
+		// Deduplicate across virtualized scroll sweeps by block ID if present
+		const blockId = node.getAttribute?.('data-block-id');
+		if (blockId && consumedBlockIds.has(blockId)) return;
+
 		const tag = node.tagName.toLowerCase();
+
+		// Skip-to-content accessibility navigation links
+		if (
+			tag === 'a' &&
+			((node.getAttribute?.('href') || '') === '#main' ||
+				node.matches?.('[class*="skip-to-content" i]'))
+		) {
+			markSubtreeConsumed(node);
+			return;
+		}
 
 		// Check for open shadow root on this element
 		if (node.shadowRoot) {
@@ -557,11 +624,19 @@ export async function collectWebpage(mode = 'main', options = {}) {
 		} else if (node.getAttribute?.('role') === 'heading') {
 			const lvl = Number(node.getAttribute('aria-level'));
 			headingLevel = lvl >= 1 && lvl <= 6 ? lvl : 2;
-		} else if (node.matches?.('.notion-header-block')) {
+		} else if (
+			node.matches?.('.notion-header-block, [class*="notion-header-block"], [class*="notion-h1-block"]')
+		) {
 			headingLevel = 1;
-		} else if (node.matches?.('.notion-sub_header-block')) {
+		} else if (
+			node.matches?.('.notion-sub_header-block, [class*="notion-sub_header-block"], [class*="notion-h2-block"]')
+		) {
 			headingLevel = 2;
-		} else if (node.matches?.('.notion-sub_sub_header-block')) {
+		} else if (
+			node.matches?.(
+				'.notion-sub_sub_header-block, [class*="notion-sub_sub_header-block"], [class*="notion-h3-block"]'
+			)
+		) {
 			headingLevel = 3;
 		}
 
@@ -577,7 +652,9 @@ export async function collectWebpage(mode = 'main', options = {}) {
 		// 2. Code blocks (<pre> or recognized code container)
 		if (
 			tag === 'pre' ||
-			node.matches?.('.highlight, .monaco-editor, .code-block, .codeblock, [data-language], .notion-code-block')
+			node.matches?.(
+				'.highlight, .monaco-editor, .code-block, .codeblock, [data-language], .notion-code-block, [class*="notion-code-block"]'
+			)
 		) {
 			const codeText = extractCodeText(node);
 			const lang = detectLanguage(node);
@@ -609,7 +686,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 		// 5. Callouts / Admonitions
 		if (
 			node.matches?.(
-				'.callout, [role="alert"], [role="note"], .admonition, .alert, .notion-callout-block'
+				'.callout, [role="alert"], [role="note"], .admonition, .alert, .notion-callout-block, [class*="notion-callout-block"]'
 			)
 		) {
 			const titleEl = node.querySelector?.('.callout-title, .admonition-title, [data-callout-type]');
@@ -830,6 +907,29 @@ export async function collectWebpage(mode = 'main', options = {}) {
 					};
 		} else {
 			traverse(root, blocks);
+
+			// Virtualized scroller sweep: if page has more scrollable content and is virtualized
+			if (
+				isVirtualized &&
+				scroller &&
+				typeof scroller.scrollHeight === 'number' &&
+				typeof scroller.clientHeight === 'number'
+			) {
+				const clientH = scroller.clientHeight || (typeof window !== 'undefined' ? window.innerHeight : 800);
+				const scrollH = scroller.scrollHeight;
+				if (scrollH > clientH * 1.4) {
+					const maxSweepTime = Date.now() + 2500;
+					let currentTop = scroller.scrollTop || 0;
+					const step = Math.max(400, Math.floor(clientH * 0.75));
+
+					while (currentTop + clientH < scrollH - 10 && Date.now() < maxSweepTime) {
+						currentTop = Math.min(scrollH, currentTop + step);
+						scroller.scrollTop = currentTop;
+						await sleep(60);
+						traverse(root, blocks);
+					}
+				}
+			}
 		}
 	} finally {
 		// Restore all expanded disclosures and scroll positions in strict reverse order
@@ -910,6 +1010,11 @@ export async function collectWebpage(mode = 'main', options = {}) {
 
 	const title =
 		cleanText(root.querySelector('h1')) ||
+		cleanText(
+			document.querySelector(
+				'.notion-header-block, [class*="notion-header-block"], [class*="notion-h1-block"], h1'
+			)
+		) ||
 		(document.title ? document.title.replace(/\s*[-|]\s*Notion\s*$/i, '').trim() : '');
 
 	if (!blocks.length) {

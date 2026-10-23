@@ -815,3 +815,70 @@ test('24. Real Notion DOM structure: scroller, heading blocks, and toggles witho
 		teardown();
 	}
 });
+
+test('25. Public Notion site: excludes topbar noise, captures all sections from scrolled state, and restores scroll position', async () => {
+	const html = `
+		<div class="notion-scroller vertical">
+			<div class="notion-topbar">
+				<a href="#main" class="notion-skip-to-content">Skip to content</a>
+				<div>Problem Statement Analysis Toolkit - Universal Edition</div>
+				<button class="notion-topbar-action-btn">Get Notion free</button>
+			</div>
+			<div class="notion-page-content">
+				<h1 class="notion-header-block" data-block-id="b-title">Problem Statement Analysis Toolkit - Universal Edition</h1>
+				<div class="notion-callout-block" data-block-id="b-callout">Why are you looking at this toolkit...</div>
+				<div class="notion-header-block" data-block-id="b-sec1">1. The Master Prompt (Full PS Analysis)</div>
+				<p data-block-id="b-p1">Here is the master prompt to paste into AI.</p>
+				<div class="notion-code-block" data-block-id="b-code1">
+					<pre><code class="language-markdown"># Master Prompt Code Block Content</code></pre>
+				</div>
+				<div class="notion-header-block" data-block-id="b-sec2">2. The SWOT Prompt</div>
+				<p data-block-id="b-p2">Run this SWOT analysis next.</p>
+				<div class="notion-code-block" data-block-id="b-code2">
+					<pre><code class="language-markdown"># SWOT Code Block Content</code></pre>
+				</div>
+				<div class="notion-header-block" data-block-id="b-sec5">5. Post-Action: Pre-Commitment Checklist</div>
+				<div data-block-id="b-item1">1. Scope Reality</div>
+				<div data-block-id="b-item5">5. Judge Readiness</div>
+				<div data-block-id="b-item6">6. Team Alignment</div>
+				<div class="notion-header-block" data-block-id="b-sec6">6. Worked Example Prompt</div>
+				<p data-block-id="b-p6">Condense into a one page case study.</p>
+			</div>
+		</div>
+	`;
+	const { document, teardown } = createTestDOM(html, 'https://harvest-english-1be.notion.site/Problem-Statement-Analysis-Toolkit-Universal-Edition-3aa474fce1668069821cf1f65a8d2b80?pvs=25#main');
+	try {
+		const scroller = document.querySelector('.notion-scroller');
+		scroller.scrollTop = 2500;
+		scroller.scrollHeight = 8000;
+		scroller.clientHeight = 1000;
+
+		const result = await collectWebpage('main');
+		assert.equal(result.ok, true);
+
+		// Verify scroll position was restored
+		assert.equal(scroller.scrollTop, 2500, 'Scroller position must be restored after collection');
+
+		const md = toMarkdown(result);
+
+		// Verify topbar noise is NOT present
+		assert.doesNotMatch(md, /Skip to content/);
+		assert.doesNotMatch(md, /Get Notion free/);
+
+		// Verify all sections from top to bottom ARE present
+		assert.match(md, /# Problem Statement Analysis Toolkit - Universal Edition/);
+		assert.match(md, /Why are you looking at this toolkit/);
+		assert.match(md, /# 1\. The Master Prompt/);
+		assert.match(md, /# Master Prompt Code Block Content/);
+		assert.match(md, /# 2\. The SWOT Prompt/);
+		assert.match(md, /# SWOT Code Block Content/);
+		assert.match(md, /# 5\. Post-Action: Pre-Commitment Checklist/);
+		assert.match(md, /1\. Scope Reality/);
+		assert.match(md, /5\. Judge Readiness/);
+		assert.match(md, /6\. Team Alignment/);
+		assert.match(md, /# 6\. Worked Example Prompt/);
+		assert.match(md, /Condense into a one page case study\./);
+	} finally {
+		teardown();
+	}
+});
