@@ -882,3 +882,46 @@ test('25. Public Notion site: excludes topbar noise, captures all sections from 
 		teardown();
 	}
 });
+
+test('26. Custom accordions using data-state="closed" expand, capture, and restore safely', async () => {
+	const html = `
+		<nav>
+			<button id="nav-menu-btn" data-state="closed" aria-controls="nav-panel">Menu</button>
+			<div id="nav-panel" hidden><p>Menu item</p></div>
+		</nav>
+		<main>
+			<div class="accordion-item">
+				<button id="radix-btn" data-state="closed" aria-controls="radix-panel">FAQ Question</button>
+				<div id="radix-panel" class="accordion-content" hidden>
+					<p>Hidden FAQ answer inside data-state accordion.</p>
+				</div>
+			</div>
+		</main>
+	`;
+	const { document, teardown } = createTestDOM(html);
+	try {
+		const navBtn = document.getElementById('nav-menu-btn');
+		const radixBtn = document.getElementById('radix-btn');
+		const radixPanel = document.getElementById('radix-panel');
+		let navClicked = false;
+
+		navBtn.addEventListener('click', () => {
+			navClicked = true;
+		});
+		radixBtn.addEventListener('click', () => {
+			const isOpen = radixBtn.getAttribute('data-state') === 'open';
+			radixBtn.setAttribute('data-state', isOpen ? 'closed' : 'open');
+			radixPanel.hidden = isOpen;
+		});
+
+		const result = await collectWebpage('main', { deepCapture: true });
+		assert.equal(result.ok, true);
+		assert.equal(navClicked, false, 'Nav control with data-state="closed" must not be clicked');
+		assert.equal(result.metadata.sectionsOpened, 1);
+		assert.equal(radixBtn.getAttribute('data-state'), 'closed', 'Accordion must be restored to closed');
+		assert.equal(radixPanel.hidden, true);
+		assert.match(toMarkdown(result), /Hidden FAQ answer inside data-state accordion\./);
+	} finally {
+		teardown();
+	}
+});

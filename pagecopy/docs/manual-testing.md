@@ -44,7 +44,8 @@ Automated tests verify DOM simulation, syntax parsing, edge cases, and state res
 
 ## Popup QA
 
-- Test light and dark system themes.
-- Test keyboard navigation (`Tab`, `Space`, `Enter`) across the mode selector, Deep Capture checkbox, and copy buttons.
+- Verify the warm cream (`#FAF8F1`), forest green (`#214A37`), and sage (`#DDE9D9`) light theme renders cleanly without clipping.
+- Test keyboard navigation (`Tab`, `Space`, `Enter`) across the mode selector, Deep Capture switch, Output Format radio buttons, copy buttons, import button, and footer links.
+- Confirm focus-visible outlines are visible on every interactive control and focus is not lost during loading (`aria-busy="true"`).
 - Confirm screen reader announcements on `#operation-status` (`aria-live="polite"`).
-- Test PDF file import and text file import.
+- Test PDF, TXT, MD, CSV, JSON, and XML file import under both **Markdown** and **Plain Text** output format selections.

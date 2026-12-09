@@ -379,8 +379,10 @@ export async function collectWebpage(mode = 'main', options = {}) {
 				expandedInThisPass++;
 			}
 
-			// 2. Custom controls with aria-expanded="false"
-			const candidateExpanders = [...root.querySelectorAll('[aria-expanded="false"]')].filter(shown);
+			// 2. Custom controls with aria-expanded="false" or data-state="closed"
+			const candidateExpanders = [
+				...root.querySelectorAll('[aria-expanded="false"], [data-state="closed"]')
+			].filter(shown);
 			for (const el of candidateExpanders) {
 				if (sectionsOpened >= maxExpanders || Date.now() - startTime >= maxWaitMs) {
 					hitSafetyLimit = true;
@@ -389,12 +391,19 @@ export async function collectWebpage(mode = 'main', options = {}) {
 				const info = identifyCustomExpander(el);
 				if (info) {
 					const ctrl = info.control;
+					const hadAriaExpanded = ctrl.getAttribute('aria-expanded') === 'false';
+					const hadDataStateClosed = ctrl.getAttribute('data-state') === 'closed';
 					cleanupTasks.push(async () => {
 						try {
-							if (ctrl.getAttribute('aria-expanded') === 'true') {
+							const isExpanded =
+								ctrl.getAttribute('aria-expanded') === 'true' ||
+								ctrl.getAttribute('data-state') === 'open';
+							if (isExpanded) {
 								ctrl.click();
 								await sleep(25);
-								if (ctrl.getAttribute('aria-expanded') === 'true') {
+								const failedAria = hadAriaExpanded && ctrl.getAttribute('aria-expanded') !== 'false';
+								const failedDataState = hadDataStateClosed && ctrl.getAttribute('data-state') !== 'closed';
+								if (failedAria || failedDataState) {
 									failedRestorations++;
 								}
 							}
@@ -975,9 +984,9 @@ export async function collectWebpage(mode = 'main', options = {}) {
 	}
 
 	if (!deepCapture) {
-		const hasCollapsed =
-			Boolean(root.querySelector('details:not([open])')) ||
-			Boolean(root.querySelector('[aria-expanded="false"]'));
+		const hasCollapsed = Boolean(
+			root.querySelector('details:not([open]), [aria-expanded="false"], [data-state="closed"]')
+		);
 		if (hasCollapsed) {
 			warnings.push('Collapsed sections were skipped. Enable Deep Capture to include them.');
 		}

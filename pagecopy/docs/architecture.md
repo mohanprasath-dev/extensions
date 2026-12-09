@@ -4,13 +4,13 @@ The MV3 manifest declares only `activeTab`, `scripting`, and `clipboardWrite`. I
 
 ## Execution Flow
 
-1. **Popup Initialization**: `popup-v2.js` queries `chrome.tabs.query({ active: true, currentWindow: true })` and inspects the active URL protocol. If it is an `http:` or `https:` page, copy actions are enabled.
+1. **Popup Initialization**: `popup.js` queries `chrome.tabs.query({ active: true, currentWindow: true })` and inspects the active URL protocol. If it is an `http:` or `https:` page, copy actions are enabled.
 2. **Collector Injection**: On copy button press, `chrome.scripting.executeScript` injects `collectWebpage` into the page context.
    - Arguments passed: `[mode, { deepCapture: boolean }]`.
    - The collector is fully self-contained with no external dependencies.
 3. **Deep Capture Phase** (when enabled):
    - **Native `<details>`**: Records initial `open` states and temporarily removes grouped `name` attributes so opening one does not close sibling disclosures. Dispatches `toggle` events and tracks all disclosures.
-   - **Notion Toggles & Custom Accordions**: Requires reliable structural evidence before expanding controls. For Notion, verifies the element is a disclosure control within a `.notion-toggle-block` (checking triangle triggers or toggle headers) and explicitly rejects generic `[data-block-id]` attributes on ordinary blocks. For custom accordions, verifies `aria-controls` referencing an adjacent content panel or an enclosing accordion component.
+   - **Notion Toggles & Custom Accordions**: Requires reliable structural evidence before expanding controls. For Notion, verifies the element is a disclosure control within a `.notion-toggle-block` (checking triangle triggers or toggle headers) and explicitly rejects generic `[data-block-id]` attributes on ordinary blocks. For custom accordions (`aria-expanded="false"` or `data-state="closed"`), verifies `aria-controls` referencing an adjacent content panel or an enclosing accordion component.
    - **Safety Exclusions**: Strictly ignores navigation menus, toolbars, dialogs, tabs, forms, destructive buttons (delete/remove), cart/checkout, and authentication controls.
    - **Bounded Multi-Pass Wait**: Waits for dynamic DOM mutations or rendered children (bounded to 70ms per expander, with an overall cap of 50 expanders or 3500ms).
 4. **Structured Traversal**:
