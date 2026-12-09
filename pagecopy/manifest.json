@@ -2,7 +2,7 @@
 	"manifest_version": 3,
 	"name": "PageCopy",
 	"version": "1.1.0",
-	"description": "Copy webpage and document content as clean Markdown or Plain Text. Extract structured content, capture collapsed sections, and import PDF and text files.",
+	"description": "Copy webpage, Notion, and PDF content as clean Markdown or Plain Text with preserved structure.",
 	"homepage_url": "https://pagecopy.taskdrift.in",
 	"icons": {
 		"16": "icons/favicon-16x16.png",

@@ -20,6 +20,10 @@ test('manifest is MV3, v1.1.0, minimally permissioned and references existing fi
 	assert.equal(pkg.version, '1.1.0');
 	assert.equal(manifest.homepage_url, 'https://pagecopy.taskdrift.in');
 	assert.doesNotMatch(manifest.description, /Notion-only|copies Notion pages/i);
+	assert.ok(
+		manifest.description.length <= 132,
+		`Manifest description must be <= 132 chars (got ${manifest.description.length})`
+	);
 	assert.deepEqual(manifest.permissions, ['activeTab', 'scripting', 'clipboardWrite']);
 	assert.equal(manifest.host_permissions, undefined);
 	assert.ok(fs.existsSync(path.join(root, manifest.action.default_popup)));
