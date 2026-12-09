@@ -1,0 +1,113 @@
+---
+import { getPrimaryCta, SITE } from '../content/site';
+
+const cta = getPrimaryCta();
+const currentPath = Astro.url.pathname;
+
+const navLinks = [
+	{ label: 'Features', href: '/#features' },
+	{ label: 'How it works', href: '/#how-it-works' },
+	{ label: 'Documentation', href: '/docs/' },
+	{ label: 'Privacy', href: '/privacy/' },
+	{ label: 'Support', href: '/support/' }
+];
+---
+<header class="sticky top-0 z-40 border-b border-border-soft bg-cream/95 backdrop-blur-xs">
+	<div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-5 py-3.5 sm:px-8">
+		<a href="/" class="flex items-center gap-2.5 text-charcoal no-underline group">
+			<img
+				src="/images/app-icon.png"
+				alt=""
+				width="34"
+				height="34"
+				class="h-8.5 w-8.5 rounded-lg"
+			>
+			<span class="text-lg font-bold tracking-tight text-charcoal group-hover:text-forest">
+				{SITE.name}
+			</span>
+		</a>
+
+		<nav class="hidden items-center gap-6 md:flex" aria-label="Primary navigation">
+			{navLinks.map((link) => {
+				const isActive = link.href !== '/#features' && link.href !== '/#how-it-works' && currentPath === link.href;
+				return (
+					<a
+						href={link.href}
+						aria-current={isActive ? 'page' : undefined}
+						class:list={[
+							'text-sm font-medium transition-colors hover:text-forest',
+							isActive ? 'text-forest font-semibold underline underline-offset-4' : 'text-ink-muted'
+						]}
+					>
+						{link.label}
+					</a>
+				);
+			})}
+			<a
+				href={cta.href}
+				target={cta.external ? '_blank' : undefined}
+				rel={cta.external ? 'noopener noreferrer' : undefined}
+				class="inline-flex items-center justify-center rounded-lg border border-forest bg-forest px-4 py-2 text-sm font-semibold text-cream transition-colors hover:bg-forest-hover"
+			>
+				{cta.label}
+			</a>
+		</nav>
+
+		<button
+			type="button"
+			id="mobile-menu-toggle"
+			aria-expanded="false"
+			aria-controls="mobile-nav"
+			aria-label="Toggle navigation menu"
+			class="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border-soft bg-white text-charcoal md:hidden"
+		>
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+				<path d="M4 7h16M4 12h16M4 17h16"/>
+			</svg>
+		</button>
+	</div>
+
+	<div
+		id="mobile-nav"
+		hidden
+		class="border-t border-border-soft bg-cream px-5 pb-5 pt-3 md:hidden"
+	>
+		<nav class="flex flex-col gap-3" aria-label="Mobile navigation">
+			{navLinks.map((link) => (
+				<a
+					href={link.href}
+					class="rounded-md px-2 py-1.5 text-sm font-medium text-charcoal hover:bg-sage-soft hover:text-forest"
+				>
+					{link.label}
+				</a>
+			))}
+			<a
+				href={cta.href}
+				target={cta.external ? '_blank' : undefined}
+				rel={cta.external ? 'noopener noreferrer' : undefined}
+				class="mt-1 inline-flex items-center justify-center rounded-lg border border-forest bg-forest px-4 py-2.5 text-sm font-semibold text-cream hover:bg-forest-hover"
+			>
+				{cta.label}
+			</a>
+		</nav>
+	</div>
+</header>
+
+<script is:inline>
+	(() => {
+		const btn = document.getElementById('mobile-menu-toggle');
+		const menu = document.getElementById('mobile-nav');
+		if (!btn || !menu) return;
+		btn.addEventListener('click', () => {
+			const expanded = btn.getAttribute('aria-expanded') === 'true';
+			btn.setAttribute('aria-expanded', String(!expanded));
+			menu.hidden = expanded;
+		});
+		menu.querySelectorAll('a').forEach((link) => {
+			link.addEventListener('click', () => {
+				btn.setAttribute('aria-expanded', 'false');
+				menu.hidden = true;
+			});
+		});
+	})();
+</script>

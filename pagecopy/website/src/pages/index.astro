@@ -1,0 +1,428 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PopupShowcase from '../components/PopupShowcase.astro';
+import { getPrimaryCta, SITE } from '../content/site';
+
+const cta = getPrimaryCta();
+
+const jsonLd = {
+	'@context': 'https://schema.org',
+	'@type': 'SoftwareApplication',
+	name: SITE.name,
+	applicationCategory: 'BrowserApplication',
+	operatingSystem: 'Google Chrome',
+	softwareVersion: SITE.version,
+	url: SITE.domain,
+	author: {
+		'@type': 'Organization',
+		name: SITE.company
+	},
+	description: SITE.descriptionDefault,
+	offers: {
+		'@type': 'Offer',
+		price: '0',
+		priceCurrency: 'USD'
+	}
+};
+
+const features = [
+	{
+		title: 'Smart Content Capture',
+		accent: 'bg-sage-soft',
+		description:
+			'Extracts headings, paragraphs, nested lists, tables, blockquotes, callouts, code blocks with language metadata, dropdown options, open shadow roots, and same-origin frames.'
+	},
+	{
+		title: 'Flexible Capture Scope',
+		accent: 'bg-pastel-blue/55',
+		description:
+			'Switch between Main Content, Entire Page (including headers and sidebars), or Links Only to extract deduplicated URLs and labels.'
+	},
+	{
+		title: 'Deep Capture',
+		accent: 'bg-lavender/55',
+		description:
+			'Temporarily expands supported <details> disclosures, Notion toggles, and validated ARIA/accordion sections, then restores their original state and scroll position.'
+	},
+	{
+		title: 'Markdown Export',
+		accent: 'bg-sage-soft',
+		description:
+			'Produces clean Markdown with collision-resistant backtick fences, escaped table pipes, inline code spans, and preserved list nesting.'
+	},
+	{
+		title: 'Plain Text Export',
+		accent: 'bg-pastel-blue/55',
+		description:
+			'Formats readable unformatted text with clean spacing, tab-separated tables, and readable link references when you do not want Markdown syntax.'
+	},
+	{
+		title: 'PDF and File Import',
+		accent: 'bg-lavender/55',
+		description:
+			'Import local PDF, TXT, MD, CSV, JSON, and XML files directly from the popup using locally bundled PDF.js 5.4.296, formatted in your chosen output format.'
+	},
+	{
+		title: 'Local Processing',
+		accent: 'bg-sage-soft',
+		description:
+			'Runs on demand inside your browser session with no background service worker, no persistent storage, no telemetry, and no external servers.'
+	}
+];
+
+const steps = [
+	{
+		num: '01',
+		title: 'Open a webpage or choose a local file',
+		detail:
+			'Click PageCopy on any HTTP/HTTPS webpage or Notion document, or pick a local PDF, TXT, MD, CSV, JSON, or XML file.'
+	},
+	{
+		num: '02',
+		title: 'Select capture scope and output format',
+		detail:
+			'Pick Main Content, Entire Page, or Links Only, toggle Deep Capture for collapsed sections, and choose Markdown or Plain Text.'
+	},
+	{
+		num: '03',
+		title: 'Copy and reuse the result',
+		detail:
+			'Click the primary Copy button to write structured content directly to your clipboard with character, block, and warning feedback.'
+	}
+];
+---
+<BaseLayout
+	title={SITE.titleDefault}
+	description={SITE.descriptionDefault}
+	jsonLd={jsonLd}
+>
+	<!-- Hero -->
+	<section class="relative overflow-hidden border-b border-border-soft bg-cream">
+		<!-- Subtle pastel organic shapes inspired by the approved PageCopy OG artwork -->
+		<div
+			class="pointer-events-none absolute -bottom-24 -left-20 h-72 w-72 rounded-[45%_55%_60%_40%/50%_45%_55%_50%] bg-lavender/75"
+			aria-hidden="true"
+		></div>
+		<div
+			class="pointer-events-none absolute -top-24 right-[-4rem] h-80 w-80 rounded-[55%_45%_40%_60%/45%_55%_45%_55%] bg-sage/80"
+			aria-hidden="true"
+		></div>
+		<div
+			class="pointer-events-none absolute -bottom-28 right-8 h-72 w-80 rounded-[60%_40%_50%_50%/40%_60%_40%_60%] bg-pastel-blue/75"
+			aria-hidden="true"
+		></div>
+
+		<div class="relative mx-auto grid max-w-[1280px] items-center gap-12 px-5 py-14 sm:px-8 lg:grid-cols-12 lg:gap-10 lg:py-20">
+			<!-- Left Column (~45%): Brand & Messaging -->
+			<div class="lg:col-span-5">
+				<div class="flex items-center gap-3">
+					<img
+						src="/images/logo-symbol.png"
+						alt=""
+						width="44"
+						height="44"
+						class="h-11 w-11 object-contain"
+					>
+					<span class="text-2xl font-extrabold tracking-tight text-forest">PageCopy</span>
+				</div>
+
+				<p class="mt-5 inline-block rounded-md bg-sage px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-forest">
+					CHROME EXTENSION · WEB + PDF
+				</p>
+
+				<h1 class="mt-4 text-4xl font-extrabold tracking-tight text-forest sm:text-5xl lg:text-[60px] xl:text-[66px] lg:leading-[1.06]">
+					Copy the web.<br>
+					Keep the{' '}
+					<span class="relative inline-block">
+						structure.
+						<svg
+							class="pointer-events-none absolute -bottom-2 left-0 w-full text-sage"
+							viewBox="0 0 220 14"
+							fill="none"
+							preserveAspectRatio="none"
+							aria-hidden="true"
+						>
+							<path
+								d="M3 9C58 4 142 3 217 8"
+								stroke="#A3C4AE"
+								stroke-width="4.5"
+								stroke-linecap="round"
+							/>
+						</svg>
+					</span>
+				</h1>
+
+				<p class="mt-6 max-w-lg text-lg leading-relaxed text-ink-muted">
+					PageCopy turns readable webpage and PDF content into clean, structured text you can reuse anywhere.
+				</p>
+
+				<div class="mt-8 flex flex-wrap items-center gap-3.5">
+					<a
+						href={cta.href}
+						target={cta.external ? '_blank' : undefined}
+						rel={cta.external ? 'noopener noreferrer' : undefined}
+						class="inline-flex items-center justify-center rounded-xl border-2 border-forest bg-forest px-6 py-3 text-sm font-bold text-cream transition-colors hover:bg-forest-hover"
+					>
+						{cta.label}
+					</a>
+					<a
+						href="#features"
+						class="inline-flex items-center justify-center rounded-xl border-2 border-charcoal bg-white px-6 py-3 text-sm font-bold text-charcoal transition-colors hover:bg-sage-soft"
+					>
+						Explore Features
+					</a>
+				</div>
+
+				<ul class="mt-8 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold text-ink-muted">
+					<li class="flex items-center gap-1.5">
+						<span class="h-2 w-2 rounded-full bg-forest" aria-hidden="true"></span>
+						Processed locally in-browser
+					</li>
+					<li class="flex items-center gap-1.5">
+						<span class="h-2 w-2 rounded-full bg-forest" aria-hidden="true"></span>
+						Markdown and Plain Text
+					</li>
+					<li class="flex items-center gap-1.5">
+						<span class="h-2 w-2 rounded-full bg-forest" aria-hidden="true"></span>
+						Webpages and local PDFs
+					</li>
+				</ul>
+			</div>
+
+			<!-- Right Column (~55%): Prominent Product Showcase -->
+			<div class="lg:col-span-7 lg:pl-4">
+				<PopupShowcase />
+			</div>
+		</div>
+	</section>
+
+	<!-- Product Introduction -->
+	<section class="border-b border-border-soft bg-white">
+		<div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-12">
+			<div class="lg:col-span-5">
+				<img
+					src="/images/character-web.png"
+					alt="Illustration of a person capturing structured blocks from a webpage"
+					width="720"
+					height="480"
+					loading="lazy"
+					class="mx-auto h-auto w-full max-w-md"
+				>
+			</div>
+			<div class="lg:col-span-7">
+				<span class="section-pill">Why PageCopy</span>
+				<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+					Web content is easy to read. Reusing it is another story.
+				</h2>
+				<p class="mt-4 text-base text-ink-muted">
+					Standard browser copy-paste often mangles headings, flattens nested lists, breaks tables, or drops code indentation. PageCopy reads the rendered DOM in document order so you get clean, structured output ready for notes, documentation, or AI prompts.
+				</p>
+				<div class="mt-6 grid gap-4 sm:grid-cols-2">
+					<div class="rounded-xl border border-border-soft bg-cream p-4">
+						<h3 class="text-sm font-bold text-charcoal">Preserves code &amp; tables</h3>
+						<p class="mt-1 text-xs text-ink-muted">
+							Strips line-number noise, preserves indentation and language tags, and escapes table pipes cleanly.
+						</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-cream p-4">
+						<h3 class="text-sm font-bold text-charcoal">Respects the live page</h3>
+						<p class="mt-1 text-xs text-ink-muted">
+							When Deep Capture expands supported toggles or accordions, it restores their original state and scroll position afterward.
+						</p>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- Features -->
+	<section id="features" class="border-b border-border-soft bg-cream">
+		<div class="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+			<div class="max-w-2xl">
+				<span class="section-pill">Capabilities</span>
+				<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+					Built for clean extraction, not clutter
+				</h2>
+				<p class="mt-3 text-base text-ink-muted">
+					Every feature in PageCopy is designed around accurate structure, predictable behaviour, and local-first execution.
+				</p>
+			</div>
+
+			<div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+				{features.map((feat) => (
+					<article class:list={['soft-card flex flex-col justify-between p-6', feat.accent]}>
+						<div>
+							<h3 class="text-base font-bold text-charcoal">{feat.title}</h3>
+							<p class="mt-2 text-sm leading-relaxed text-ink-muted">{feat.description}</p>
+						</div>
+					</article>
+				))}
+			</div>
+		</div>
+	</section>
+
+	<!-- How It Works -->
+	<section id="how-it-works" class="border-b border-border-soft bg-white">
+		<div class="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+			<div class="flex flex-col justify-between gap-6 md:flex-row md:items-end">
+				<div class="max-w-xl">
+					<span class="section-pill">How it works</span>
+					<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+						Three steps from page to clipboard
+					</h2>
+				</div>
+				<a href="/docs/" class="text-sm font-semibold text-forest underline underline-offset-4 hover:text-forest-hover">
+					Read full documentation →
+				</a>
+			</div>
+
+			<div class="mt-10 grid gap-6 md:grid-cols-3">
+				{steps.map((step) => (
+					<div class="editorial-card bg-cream p-6">
+						<span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-forest text-xs font-bold text-cream">
+							{step.num}
+						</span>
+						<h3 class="mt-4 text-base font-bold text-charcoal">{step.title}</h3>
+						<p class="mt-2 text-sm text-ink-muted">{step.detail}</p>
+					</div>
+				))}
+			</div>
+		</div>
+	</section>
+
+	<!-- Output Formats -->
+	<section id="formats" class="border-b border-border-soft bg-cream">
+		<div class="mx-auto max-w-6xl px-5 py-16 sm:px-8 sm:py-20">
+			<div class="grid items-center gap-10 lg:grid-cols-12">
+				<div class="lg:col-span-5">
+					<span class="section-pill">Output formats</span>
+					<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+						Markdown or Plain Text, always in sync
+					</h2>
+					<p class="mt-3 text-base text-ink-muted">
+						Select your preferred output format once. Both webpage extraction and local file imports use the same formatters and update the primary Copy button automatically.
+					</p>
+					<img
+						src="/images/text-to-markdown.png"
+						alt="Illustration showing conversion from webpage text to structured Markdown"
+						width="720"
+						height="480"
+						loading="lazy"
+						class="mt-6 h-auto w-full max-w-sm"
+					>
+				</div>
+
+				<div class="grid gap-5 sm:grid-cols-2 lg:col-span-7">
+					<div class="editorial-card overflow-hidden bg-white">
+						<div class="flex items-center justify-between border-b border-border-soft bg-sage-soft px-4 py-2.5">
+							<span class="text-xs font-bold uppercase tracking-wider text-forest">Markdown</span>
+							<span class="text-[11px] font-medium text-ink-muted">Structured</span>
+						</div>
+						<pre class="overflow-x-auto p-4 text-xs leading-relaxed text-charcoal font-mono"><code># API Quickstart
+
+Install the client and run a check:
+
+- Authenticate locally
+  - Keep tokens out of source
+- Verify response codes
+
+```javascript
+const res = await fetch('/status');
+console.log(res.ok);
+```</code></pre>
+					</div>
+
+					<div class="editorial-card overflow-hidden bg-white">
+						<div class="flex items-center justify-between border-b border-border-soft bg-cream-alt px-4 py-2.5">
+							<span class="text-xs font-bold uppercase tracking-wider text-charcoal">Plain Text</span>
+							<span class="text-[11px] font-medium text-ink-muted">Unformatted</span>
+						</div>
+						<pre class="overflow-x-auto p-4 text-xs leading-relaxed text-charcoal font-mono"><code>API Quickstart
+
+Install the client and run a check:
+
+- Authenticate locally
+  - Keep tokens out of source
+- Verify response codes
+
+const res = await fetch('/status');
+console.log(res.ok);</code></pre>
+					</div>
+				</div>
+			</div>
+		</div>
+	</section>
+
+	<!-- Privacy Section -->
+	<section class="border-b border-border-soft bg-white">
+		<div class="mx-auto grid max-w-6xl items-center gap-10 px-5 py-16 sm:px-8 lg:grid-cols-12">
+			<div class="lg:col-span-7">
+				<span class="section-pill">Privacy-first architecture</span>
+				<h2 class="mt-3 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+					Your content stays yours.
+				</h2>
+				<p class="mt-4 text-base text-ink-muted">
+					PageCopy processes page DOMs and imported files strictly in memory during your copy action. There are no user accounts, no analytics scripts, no background service worker, no persistent storage, and no remote servers receiving your content.
+				</p>
+				<div class="mt-6 grid gap-3 sm:grid-cols-3">
+					<div class="rounded-xl border border-border-soft bg-cream p-3.5">
+						<div class="text-xs font-bold text-forest">activeTab</div>
+						<p class="mt-1 text-xs text-ink-muted">Temporary access to the active tab only after you click the popup.</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-cream p-3.5">
+						<div class="text-xs font-bold text-forest">scripting</div>
+						<p class="mt-1 text-xs text-ink-muted">Injects the local collector only when you trigger a copy.</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-cream p-3.5">
+						<div class="text-xs font-bold text-forest">clipboardWrite</div>
+						<p class="mt-1 text-xs text-ink-muted">Writes the formatted output directly to your clipboard.</p>
+					</div>
+				</div>
+				<p class="mt-5 text-sm">
+					<a href="/privacy/" class="font-semibold text-forest underline underline-offset-4 hover:text-forest-hover">
+						Read the complete Privacy Policy →
+					</a>
+				</p>
+			</div>
+
+			<div class="lg:col-span-5">
+				<img
+					src="/images/privacy-lock.png"
+					alt="Illustration representing local browser processing and privacy"
+					width="640"
+					height="427"
+					loading="lazy"
+					class="mx-auto h-auto w-full max-w-md"
+				>
+			</div>
+		</div>
+	</section>
+
+	<!-- Final CTA -->
+	<section class="bg-sage-soft">
+		<div class="mx-auto max-w-4xl px-5 py-16 text-center sm:px-8 sm:py-20">
+			<h2 class="text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+				Make the web easier to reuse.
+			</h2>
+			<p class="mx-auto mt-3 max-w-xl text-base text-ink-muted">
+				Capture readable content. Keep its structure. Copy it your way.
+			</p>
+			<div class="mt-7 flex flex-wrap justify-center gap-3.5">
+				<a
+					href={cta.href}
+					target={cta.external ? '_blank' : undefined}
+					rel={cta.external ? 'noopener noreferrer' : undefined}
+					class="inline-flex items-center justify-center rounded-xl border-2 border-forest bg-forest px-6 py-3 text-sm font-bold text-cream transition-colors hover:bg-forest-hover"
+				>
+					{cta.label}
+				</a>
+				<a
+					href="/docs/"
+					class="inline-flex items-center justify-center rounded-xl border-2 border-charcoal bg-white px-6 py-3 text-sm font-bold text-charcoal transition-colors hover:bg-cream"
+				>
+					View Documentation
+				</a>
+			</div>
+		</div>
+	</section>
+</BaseLayout>

@@ -1,0 +1,85 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../content/site';
+---
+<BaseLayout
+	title={`Privacy Policy — ${SITE.name}`}
+	description="Privacy Policy for the PageCopy Chrome extension by TaskDrift. PageCopy processes webpage content and imported files locally in memory with no telemetry or external servers."
+>
+	<div class="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
+		<span class="section-pill">Privacy Policy</span>
+		<h1 class="mt-3 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+			PageCopy Privacy Policy
+		</h1>
+		<p class="mt-2 text-xs font-semibold text-ink-muted">
+			Effective date: December 9, 2026 · Applies to PageCopy v{SITE.version}
+		</p>
+
+		<div class="mt-8 space-y-8 text-sm leading-relaxed text-ink-muted">
+			<section class="rounded-xl border border-forest bg-sage-soft p-5 text-charcoal">
+				<h2 class="text-base font-bold">Summary</h2>
+				<p class="mt-1.5 text-sm text-ink-muted">
+					PageCopy processes webpage content and locally imported files strictly inside your browser session in memory. It does not use user accounts, analytics, telemetry, persistent storage, background service workers, or remote servers.
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-lg font-bold text-charcoal">1. Information Processed</h2>
+				<p>
+					When you explicitly click <strong>Copy as Markdown</strong> or <strong>Copy as Plain Text</strong>, PageCopy inspects the active tab's URL to verify whether it is a supported <code class="text-xs">http:</code> or <code class="text-xs">https:</code> page and reads the rendered DOM content of that page.
+				</p>
+				<p>
+					When you use <strong>Import PDF or text file</strong>, PageCopy reads only the file you select through the browser file picker (<code class="text-xs">.pdf</code>, <code class="text-xs">.txt</code>, <code class="text-xs">.md</code>, <code class="text-xs">.csv</code>, <code class="text-xs">.json</code>, or <code class="text-xs">.xml</code>).
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-lg font-bold text-charcoal">2. Local Processing &amp; Storage</h2>
+				<p>
+					All extraction, formatting, and PDF text parsing run locally in your browser's memory during the copy operation. PageCopy does not request the <code class="text-xs">storage</code> permission and does not persist extracted page text, URLs, or imported files to disk or cloud storage.
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-lg font-bold text-charcoal">3. Clipboard Usage</h2>
+				<p>
+					Formatted Markdown or Plain Text output is written directly to your system clipboard via <code class="text-xs">navigator.clipboard.writeText()</code> only when you initiate a copy or file import action. PageCopy does not read your existing clipboard contents.
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-lg font-bold text-charcoal">4. Required Permissions</h2>
+				<ul class="list-disc space-y-1.5 pl-5">
+					<li><strong><code class="text-xs">activeTab</code>:</strong> Grants temporary access to the currently active tab only after you open the PageCopy popup.</li>
+					<li><strong><code class="text-xs">scripting</code>:</strong> Injects the self-contained DOM collector into the active tab only when you click Copy.</li>
+					<li><strong><code class="text-xs">clipboardWrite</code>:</strong> Allows PageCopy to write the formatted output to your clipboard.</li>
+				</ul>
+				<p>PageCopy does not declare broad host permissions (<code class="text-xs">&lt;all_urls&gt;</code>).</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-lg font-bold text-charcoal">5. Data Collection &amp; External Transmission</h2>
+				<p>
+					PageCopy collects zero personal data, usage analytics, crash reports, or telemetry. If you open a <code class="text-xs">.pdf</code> URL directly in a browser tab and click Copy, the popup fetches that PDF URL directly from the tab's origin so the local PDF.js worker can extract its text; no data is sent to {SITE.company} or any third-party server.
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-lg font-bold text-charcoal">6. Third-Party Libraries</h2>
+				<p>
+					PDF text extraction uses <strong>PDF.js 5.4.296</strong> (Apache-2.0 License), which is bundled locally inside the extension package (<code class="text-xs">vendor/pdfjs/</code>) and runs in a local extension worker without loading remote code.
+				</p>
+			</section>
+
+			<section class="space-y-2">
+				<h2 class="text-lg font-bold text-charcoal">7. Contact</h2>
+				<p>
+					For privacy questions or concerns, contact {SITE.company} at{' '}
+					<a href={`mailto:${SITE.supportEmail}`} class="font-semibold text-forest underline">
+						{SITE.supportEmail}
+					</a>.
+				</p>
+			</section>
+		</div>
+	</div>
+</BaseLayout>

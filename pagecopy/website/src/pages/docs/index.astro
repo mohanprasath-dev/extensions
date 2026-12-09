@@ -1,0 +1,156 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../content/site';
+---
+<BaseLayout
+	title={`Documentation — ${SITE.name}`}
+	description="Learn how to install PageCopy, use Main Content, Entire Page, Links Only, and Deep Capture modes, import PDF and text files, and troubleshoot common issues."
+>
+	<div class="mx-auto max-w-4xl px-5 py-12 sm:px-8 sm:py-16">
+		<span class="section-pill">Documentation · v{SITE.version}</span>
+		<h1 class="mt-3 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+			PageCopy Documentation
+		</h1>
+		<p class="mt-3 text-base text-ink-muted">
+			Everything you need to install, configure, and get reliable structured captures from webpages, Notion documents, and local files.
+		</p>
+
+		<nav aria-label="Documentation sections" class="mt-8 flex flex-wrap gap-2 border-b border-border-soft pb-6 text-xs font-semibold">
+			<a href="#getting-started" class="rounded-lg border border-border-soft bg-white px-3 py-1.5 hover:border-forest hover:text-forest">Getting Started</a>
+			<a href="#installation" class="rounded-lg border border-border-soft bg-white px-3 py-1.5 hover:border-forest hover:text-forest">Installation</a>
+			<a href="#capture-modes" class="rounded-lg border border-border-soft bg-white px-3 py-1.5 hover:border-forest hover:text-forest">Capture Modes</a>
+			<a href="#output-formats" class="rounded-lg border border-border-soft bg-white px-3 py-1.5 hover:border-forest hover:text-forest">Output Formats</a>
+			<a href="#file-imports" class="rounded-lg border border-border-soft bg-white px-3 py-1.5 hover:border-forest hover:text-forest">File Imports</a>
+			<a href="#troubleshooting" class="rounded-lg border border-border-soft bg-white px-3 py-1.5 hover:border-forest hover:text-forest">Troubleshooting</a>
+		</nav>
+
+		<div class="mt-10 space-y-12">
+			<section id="getting-started" class="space-y-4">
+				<h2 class="text-2xl font-bold text-charcoal">Getting Started</h2>
+				<p class="text-sm text-ink-muted">
+					<strong>PageCopy</strong> is a lightweight Manifest V3 Chrome extension built by {SITE.company} that extracts currently rendered webpage content or supported local files into clean Markdown or Plain Text.
+				</p>
+				<div class="rounded-xl border border-border-soft bg-white p-5">
+					<h3 class="text-sm font-bold text-charcoal">Requirements</h3>
+					<ul class="mt-2 list-disc space-y-1 pl-5 text-sm text-ink-muted">
+						<li>Google Chrome or a Chromium-based browser supporting Manifest V3 extensions.</li>
+						<li>An active <code class="rounded bg-cream-alt px-1 py-0.5 text-xs">http://</code> or <code class="rounded bg-cream-alt px-1 py-0.5 text-xs">https://</code> tab for webpage capture, or a local file for file import.</li>
+					</ul>
+				</div>
+			</section>
+
+			<section id="installation" class="space-y-4">
+				<h2 class="text-2xl font-bold text-charcoal">Installation &amp; Opening the Extension</h2>
+				<p class="text-sm text-ink-muted">
+					You can load PageCopy directly from the repository as an unpacked extension while the Chrome Web Store listing is being prepared:
+				</p>
+				<ol class="list-decimal space-y-2 rounded-xl border border-border-soft bg-white p-5 pl-9 text-sm text-ink-muted">
+					<li>Download or clone the <a href={SITE.githubRepo} target="_blank" rel="noopener noreferrer" class="font-semibold text-forest underline">PageCopy repository</a>.</li>
+					<li>Open <code class="rounded bg-cream-alt px-1.5 py-0.5 text-xs">chrome://extensions</code> in Google Chrome and enable <strong>Developer mode</strong>.</li>
+					<li>Click <strong>Load unpacked</strong> and select the <code class="rounded bg-cream-alt px-1.5 py-0.5 text-xs">pagecopy/</code> directory (containing <code class="rounded bg-cream-alt px-1.5 py-0.5 text-xs">manifest.json</code>).</li>
+					<li>Pin <strong>PageCopy</strong> to your toolbar and click its icon on any supported webpage.</li>
+				</ol>
+			</section>
+
+			<section id="capture-modes" class="space-y-4">
+				<h2 class="text-2xl font-bold text-charcoal">Capture Modes &amp; Deep Capture</h2>
+				<div class="grid gap-4 sm:grid-cols-2">
+					<div class="rounded-xl border border-border-soft bg-white p-5">
+						<h3 class="text-sm font-bold text-charcoal">Main Content</h3>
+						<p class="mt-1.5 text-sm text-ink-muted">
+							Targets the primary article, <code class="text-xs">&lt;main&gt;</code>, or Notion page content while excluding navigation bars, sidebars, toolbars, dialogs, and skip-to-content links.
+						</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-white p-5">
+						<h3 class="text-sm font-bold text-charcoal">Entire Page</h3>
+						<p class="mt-1.5 text-sm text-ink-muted">
+							Captures rendered content across the full <code class="text-xs">&lt;body&gt;</code>, including headers, sidebars, and footers.
+						</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-white p-5">
+						<h3 class="text-sm font-bold text-charcoal">Links Only</h3>
+						<p class="mt-1.5 text-sm text-ink-muted">
+							Extracts unique <code class="text-xs">http:</code>, <code class="text-xs">https:</code>, and <code class="text-xs">mailto:</code> links with their labels, filtering out unsafe protocols.
+						</p>
+					</div>
+					<div class="rounded-xl border border-forest bg-pastel-blue/45 p-5">
+						<h3 class="text-sm font-bold text-charcoal">Deep Capture</h3>
+						<p class="mt-1.5 text-sm text-ink-muted">
+							Temporarily expands supported <code class="text-xs">&lt;details&gt;</code> elements (including grouped <code class="text-xs">name</code> disclosures), Notion toggle blocks, and validated <code class="text-xs">aria-expanded="false"</code> / <code class="text-xs">data-state="closed"</code> accordions, bounded to 50 expanders and 3,500ms, then restores original states and scroll positions.
+						</p>
+					</div>
+				</div>
+			</section>
+
+			<section id="output-formats" class="space-y-4">
+				<h2 class="text-2xl font-bold text-charcoal">Output Formats &amp; Single Copy Button</h2>
+				<p class="text-sm text-ink-muted">
+					Select <strong>Markdown</strong> or <strong>Plain Text</strong> under <strong>OUTPUT FORMAT</strong>. Switching formats updates the primary action button label between <strong>Copy as Markdown</strong> and <strong>Copy as Plain Text</strong> without triggering an automatic copy.
+				</p>
+				<ul class="list-disc space-y-1.5 rounded-xl border border-border-soft bg-white p-5 pl-9 text-sm text-ink-muted">
+					<li><strong>Markdown:</strong> Formats headings (<code class="text-xs">h1–h6</code>), nested lists, escaped tables, blockquotes, callouts, and fenced code blocks with collision-resistant backticks.</li>
+					<li><strong>Plain Text:</strong> Outputs clean readable text with tab-separated table rows and readable link labels.</li>
+				</ul>
+			</section>
+
+			<section id="file-imports" class="space-y-4">
+				<h2 class="text-2xl font-bold text-charcoal">Supported File Imports</h2>
+				<p class="text-sm text-ink-muted">
+					Click <strong>Import PDF or text file</strong> to parse local files directly in the popup and copy them in your currently selected output format:
+				</p>
+				<div class="overflow-x-auto rounded-xl border border-border-soft bg-white">
+					<table class="w-full text-left text-sm">
+						<thead class="border-b border-border-soft bg-sage-soft text-xs uppercase text-forest">
+							<tr>
+								<th class="px-4 py-2.5">Format</th>
+								<th class="px-4 py-2.5">How PageCopy processes it</th>
+							</tr>
+						</thead>
+						<tbody class="divide-y divide-border-soft text-ink-muted">
+							<tr><td class="px-4 py-2.5 font-semibold text-charcoal">PDF</td><td class="px-4 py-2.5">Selectable text extracted page-by-page using locally bundled PDF.js 5.4.296.</td></tr>
+							<tr><td class="px-4 py-2.5 font-semibold text-charcoal">TXT / MD / XML</td><td class="px-4 py-2.5">Read locally and formatted with the file name as title.</td></tr>
+							<tr><td class="px-4 py-2.5 font-semibold text-charcoal">CSV</td><td class="px-4 py-2.5">Parsed into table rows (Markdown table or tab-separated Plain Text).</td></tr>
+							<tr><td class="px-4 py-2.5 font-semibold text-charcoal">JSON</td><td class="px-4 py-2.5">Validated and pretty-printed as a JSON code block (rejects malformed JSON).</td></tr>
+						</tbody>
+					</table>
+				</div>
+			</section>
+
+			<section id="troubleshooting" class="space-y-4">
+				<h2 class="text-2xl font-bold text-charcoal">Troubleshooting &amp; Known Limitations</h2>
+				<div class="space-y-3">
+					<div class="rounded-xl border border-border-soft bg-white p-4">
+						<h3 class="text-sm font-bold text-charcoal">Browser-internal &amp; restricted pages</h3>
+						<p class="mt-1 text-sm text-ink-muted">
+							Chrome blocks extensions from injecting scripts into <code class="text-xs">chrome://</code>, <code class="text-xs">edge://</code>, <code class="text-xs">about:</code>, and Chrome Web Store pages.
+						</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-white p-4">
+						<h3 class="text-sm font-bold text-charcoal">Active-tab PDF fetch failures (CORS / auth)</h3>
+						<p class="mt-1 text-sm text-ink-muted">
+							If a remote <code class="text-xs">.pdf</code> tab cannot be fetched due to CORS or authentication, save the PDF to your computer and use <strong>Import PDF or text file</strong>.
+						</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-white p-4">
+						<h3 class="text-sm font-bold text-charcoal">Scanned or image-only PDFs</h3>
+						<p class="mt-1 text-sm text-ink-muted">
+							PDFs without selectable text layers cannot be read by PDF.js and require an OCR tool first.
+						</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-white p-4">
+						<h3 class="text-sm font-bold text-charcoal">Deep Capture, virtualized lists &amp; frames</h3>
+						<p class="mt-1 text-sm text-ink-muted">
+							Closed shadow roots and cross-origin iframes are blocked by browser Same-Origin Policy. Deep Capture skips navigation/auth/form controls by design and stops at 50 expanders or 3,500ms.
+						</p>
+					</div>
+					<div class="rounded-xl border border-border-soft bg-white p-4">
+						<h3 class="text-sm font-bold text-charcoal">Clipboard permission errors</h3>
+						<p class="mt-1 text-sm text-ink-muted">
+							If clipboard writing fails, PageCopy displays an error message instead of reporting success. Ensure Chrome has permission to access the clipboard and keep the popup open until copying finishes.
+						</p>
+					</div>
+				</div>
+			</section>
+		</div>
+	</div>
+</BaseLayout>

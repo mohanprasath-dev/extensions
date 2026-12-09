@@ -1,0 +1,59 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SITE } from '../../content/site';
+---
+<BaseLayout
+	title={`Support — ${SITE.name}`}
+	description="Get support for PageCopy, report bugs, review installation steps, and contact TaskDrift."
+>
+	<div class="mx-auto max-w-3xl px-5 py-12 sm:px-8 sm:py-16">
+		<span class="section-pill">Support</span>
+		<h1 class="mt-3 text-3xl font-extrabold tracking-tight text-charcoal sm:text-4xl">
+			PageCopy Support
+		</h1>
+		<p class="mt-3 text-base text-ink-muted">
+			Need help installing PageCopy, troubleshooting a page capture, or reporting a bug? Reach out directly by email.
+		</p>
+
+		<div class="mt-8 grid gap-5 sm:grid-cols-2">
+			<div class="editorial-card bg-white p-6">
+				<h2 class="text-base font-bold text-charcoal">Email Support</h2>
+				<p class="mt-2 text-sm text-ink-muted">
+					Send questions, feedback, or bug reports directly to our support inbox:
+				</p>
+				<a
+					href={`mailto:${SITE.supportEmail}?subject=PageCopy%20Support`}
+					class="mt-4 inline-flex items-center justify-center rounded-lg border border-forest bg-forest px-4 py-2 text-sm font-semibold text-cream hover:bg-forest-hover"
+				>
+					{SITE.supportEmail}
+				</a>
+			</div>
+
+			<div class="soft-card bg-white p-6">
+				<h2 class="text-base font-bold text-charcoal">Documentation &amp; Setup</h2>
+				<p class="mt-2 text-sm text-ink-muted">
+					Check installation instructions, capture modes, and common troubleshooting steps first:
+				</p>
+				<a
+					href="/docs/"
+					class="mt-4 inline-flex items-center justify-center rounded-lg border border-charcoal bg-cream px-4 py-2 text-sm font-semibold text-charcoal hover:bg-sage-soft"
+				>
+					Open Documentation
+				</a>
+			</div>
+		</div>
+
+		<section class="mt-10 rounded-xl border border-border-soft bg-white p-6">
+			<h2 class="text-lg font-bold text-charcoal">What to Include in a Bug Report</h2>
+			<p class="mt-2 text-sm text-ink-muted">
+				Including the following details helps us reproduce and fix issues faster:
+			</p>
+			<ul class="mt-3 list-disc space-y-1.5 pl-5 text-sm text-ink-muted">
+				<li><strong>PageCopy version</strong> (e.g. v{SITE.version}) and <strong>Google Chrome version</strong>.</li>
+				<li><strong>Selected settings:</strong> Capture scope (Main Content, Entire Page, Links Only), Deep Capture on/off, and Output Format (Markdown or Plain Text).</li>
+				<li><strong>Source type:</strong> Public webpage URL (if shareable), Notion page, or imported file type (PDF, CSV, JSON, etc.).</li>
+				<li><strong>Observed vs. expected result:</strong> Any warning or error text shown in the popup status bar.</li>
+			</ul>
+		</section>
+	</div>
+</BaseLayout>
