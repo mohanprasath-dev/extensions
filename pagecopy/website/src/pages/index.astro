@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PopupShowcase from '../components/PopupShowcase.astro';
+import ChromeIcon from '../components/ChromeIcon.astro';
 import { getPrimaryCta, SITE } from '../content/site';
 
 const cta = getPrimaryCta();
@@ -161,8 +162,9 @@ const steps = [
 						href={cta.href}
 						target={cta.external ? '_blank' : undefined}
 						rel={cta.external ? 'noopener noreferrer' : undefined}
-						class="inline-flex items-center justify-center rounded-xl border-2 border-forest bg-forest px-6 py-3 text-sm font-bold text-cream transition-colors hover:bg-forest-hover"
+						class="inline-flex items-center justify-center gap-2 rounded-xl border-2 border-forest bg-forest px-6 py-3 text-sm font-bold text-cream transition-colors hover:bg-forest-hover"
 					>
+						<ChromeIcon size={18} />
 						{cta.label}
 					</a>
 					<a

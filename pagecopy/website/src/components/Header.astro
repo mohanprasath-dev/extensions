@@ -1,5 +1,6 @@
 ---
 import { getPrimaryCta, SITE } from '../content/site';
+import ChromeIcon from './ChromeIcon.astro';
 
 const cta = getPrimaryCta();
 const currentPath = Astro.url.pathname;
@@ -47,8 +48,9 @@ const navLinks = [
 				href={cta.href}
 				target={cta.external ? '_blank' : undefined}
 				rel={cta.external ? 'noopener noreferrer' : undefined}
-				class="inline-flex items-center justify-center rounded-lg border border-forest bg-forest px-4 py-2 text-sm font-semibold text-cream transition-colors hover:bg-forest-hover"
+				class="inline-flex items-center justify-center gap-2 rounded-lg border border-forest bg-forest px-4 py-2 text-sm font-semibold text-cream transition-colors hover:bg-forest-hover"
 			>
+				<ChromeIcon size={16} />
 				{cta.label}
 			</a>
 		</nav>
@@ -85,8 +87,9 @@ const navLinks = [
 				href={cta.href}
 				target={cta.external ? '_blank' : undefined}
 				rel={cta.external ? 'noopener noreferrer' : undefined}
-				class="mt-1 inline-flex items-center justify-center rounded-lg border border-forest bg-forest px-4 py-2.5 text-sm font-semibold text-cream hover:bg-forest-hover"
+				class="mt-1 inline-flex items-center justify-center gap-2 rounded-lg border border-forest bg-forest px-4 py-2.5 text-sm font-semibold text-cream hover:bg-forest-hover"
 			>
+				<ChromeIcon size={16} />
 				{cta.label}
 			</a>
 		</nav>
