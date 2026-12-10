@@ -71,8 +71,10 @@ function createHarness(overrides = {}) {
 	const activeTab = overrides.tab ?? { id: 1, url: 'https://example.com/article' };
 	const scriptCalls = [];
 
+	const doc = { querySelector: (sel) => elements[sel] || null };
+
 	const controller = createPopupController({
-		doc: { querySelector: (sel) => elements[sel] || null },
+		doc,
 		tabsApi: {
 			query: async () => (activeTab ? [activeTab] : []),
 			create: async () => {}
@@ -103,7 +105,7 @@ function createHarness(overrides = {}) {
 	});
 
 	controller.bindEvents();
-	return { controller, elements, clipboardWrites, scriptCalls, stateChild };
+	return { controller, doc, elements, clipboardWrites, scriptCalls, stateChild };
 }
 
 test('usableUrl and isNotionUrl validate supported protocols and Notion hosts', () => {
@@ -217,4 +219,43 @@ test('PDF tab fetch error surfaces clear fallback message', async () => {
 
 	assert.equal(harness.elements['#operation-status'].className, 'operation-status error');
 	assert.match(harness.elements['#operation-status'].textContent, /Import PDF instead/);
+});
+
+test('importFile falls back to execCommand copy when clipboard writeText fails due to lost focus', async () => {
+	let fallbackCopiedText = '';
+	let textareaRemoved = false;
+	const harness = createHarness({
+		clipboardApi: {
+			writeText: async () => {
+				const err = new Error("Failed to execute 'writeText' on 'Clipboard': Document is not focused.");
+				err.name = 'NotAllowedError';
+				throw err;
+			}
+		}
+	});
+	const textareaMock = {
+		value: '',
+		style: {},
+		setAttribute() {},
+		focus() {},
+		select() {},
+		remove() {
+			textareaRemoved = true;
+		}
+	};
+	harness.doc.body = {
+		appendChild(el) {
+			fallbackCopiedText = el.value;
+		}
+	};
+	harness.doc.createElement = (tag) => (tag === 'textarea' ? textareaMock : null);
+	harness.doc.execCommand = (cmd) => cmd === 'copy';
+
+	await harness.controller.init();
+	await harness.controller.importFile({ name: 'notes.txt', text: async () => 'Hello from file' });
+
+	assert.equal(textareaRemoved, true);
+	assert.match(fallbackCopiedText, /Hello from file/);
+	assert.equal(harness.elements['#operation-status'].className, 'operation-status success');
+	assert.match(harness.elements['#operation-status'].textContent, /Copied /);
 });

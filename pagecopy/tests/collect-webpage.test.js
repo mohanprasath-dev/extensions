@@ -925,3 +925,56 @@ test('26. Custom accordions using data-state="closed" expand, capture, and resto
 		teardown();
 	}
 });
+
+test('27. Resolves relative image/link URLs, preserves parent code language tags, and handles cross-origin iframes', async () => {
+	const html = `
+		<main>
+			<h1>API Reference</h1>
+			<p>Read the <a href="/docs/intro">intro</a>.</p>
+			<img alt="Diagram" src="/assets/diagram.png">
+			<div class="highlight highlight-source-python"><pre><code>print("hi")</code></pre></div>
+			<iframe title="Embedded Sheet" src="https://docs.google.com/spreadsheets/d/123"></iframe>
+		</main>
+	`;
+	const { document, teardown } = createTestDOM(html, 'https://example.com/blog/post');
+	try {
+		const iframe = document.querySelector('iframe');
+		Object.defineProperty(iframe, 'contentDocument', {
+			get() {
+				throw new Error('SecurityError');
+			}
+		});
+		const result = await collectWebpage('main');
+		assert.equal(result.ok, true);
+		assert.equal(result.url, 'https://example.com/blog/post');
+
+		const md = toMarkdown(result);
+		assert.match(md, /Source: https:\/\/example\.com\/blog\/post/);
+		assert.match(md, /\[intro\]\(https:\/\/example\.com\/docs\/intro\)/);
+		assert.match(md, /!\[Diagram\]\(https:\/\/example\.com\/assets\/diagram\.png\)/);
+		assert.match(md, /```python\nprint\("hi"\)\n```/);
+		assert.match(md, /\[Embedded Sheet\]\(https:\/\/docs\.google\.com\/spreadsheets\/d\/123\)/);
+		assert.ok(result.warnings.some((w) => /cross-origin/i.test(w)));
+	} finally {
+		teardown();
+	}
+});
+
+test('28. Canvas-rendered Google Docs returns a clear actionable message', async () => {
+	const html = `
+		<main>
+			<div class="kix-appview-editor">
+				<canvas class="kix-canvas-tile-content"></canvas>
+			</div>
+		</main>
+	`;
+	const { teardown } = createTestDOM(html, 'https://docs.google.com/document/d/abc/edit');
+	try {
+		const result = await collectWebpage('main');
+		assert.equal(result.ok, false);
+		assert.match(result.message, /canvas rendering/i);
+		assert.match(result.message, /Download \(\.txt\)/i);
+	} finally {
+		teardown();
+	}
+});

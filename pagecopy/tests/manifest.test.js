@@ -13,11 +13,11 @@ function pngDimensions(file) {
 	return [data.readUInt32BE(16), data.readUInt32BE(20)];
 }
 
-test('manifest is MV3, v1.1.0, minimally permissioned and references existing files', () => {
+test('manifest is MV3, v1.2.0, minimally permissioned and references existing files', () => {
 	assert.equal(manifest.manifest_version, 3);
 	assert.equal(manifest.name, 'PageCopy');
-	assert.equal(manifest.version, '1.1.0');
-	assert.equal(pkg.version, '1.1.0');
+	assert.equal(manifest.version, '1.2.0');
+	assert.equal(pkg.version, '1.2.0');
 	assert.equal(manifest.homepage_url, 'https://pagecopy.taskdrift.in');
 	assert.doesNotMatch(manifest.description, /Notion-only|copies Notion pages/i);
 	assert.ok(

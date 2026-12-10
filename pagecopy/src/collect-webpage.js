@@ -7,10 +7,14 @@ export async function collectWebpage(mode = 'main', options = {}) {
 
 	const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
-	// Resolves relative URLs safely against current location and blocks unsafe protocols.
-	const safeUrl = (href) => {
+	// Resolves relative URLs safely against the element's document base and blocks unsafe protocols.
+	const safeUrl = (href, contextNode) => {
 		try {
-			const u = new URL(href, location.href);
+			const base =
+				contextNode?.ownerDocument?.baseURI ||
+				contextNode?.ownerDocument?.location?.href ||
+				location.href;
+			const u = new URL(href, base);
 			return ['http:', 'https:', 'mailto:'].includes(u.protocol) ? u.href : '';
 		} catch {
 			return '';
@@ -63,6 +67,36 @@ export async function collectWebpage(mode = 'main', options = {}) {
 		root = candidates.find(shown) || document.body || document.documentElement;
 	}
 
+	if (
+		typeof location !== 'undefined' &&
+		location.hostname === 'docs.google.com' &&
+		location.pathname.startsWith('/document/') &&
+		document.querySelector('canvas.kix-canvas-tile-content') &&
+		!document.querySelector('.kix-lineview-content')?.textContent?.trim()
+	) {
+		return {
+			ok: false,
+			title: document.title ? document.title.replace(/\s*[-–|]\s*Google Docs\s*$/i, '').trim() : '',
+			url: location.href,
+			blocks: [],
+			warnings: [],
+			message:
+				'Google Docs uses canvas rendering so text is not in the DOM. Use File → Download (.txt) and import it, or enable Screen Reader Support in Tools → Accessibility.',
+			metadata: {
+				blockCount: 0,
+				codeBlockCount: 0,
+				sectionsOpened: 0,
+				sectionsProcessed: 0,
+				unsupportedExpanders: 0,
+				failedExpansions: 0,
+				failedRestorations: 0,
+				hasLazyContent: false,
+				hitSafetyLimit: false,
+				durationMs: Date.now() - startTime
+			}
+		};
+	}
+
 	if (!root || !shown(root)) {
 		return {
 			ok: false,
@@ -107,6 +141,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 	let unsupportedExpanders = 0;
 	let failedExpansions = 0;
 	let failedRestorations = 0;
+	let crossOriginFramesSkipped = 0;
 	let hitSafetyLimit = false;
 
 	// Register scroll restoration task (LIFO: runs after disclosures are collapsed back).
@@ -454,23 +489,27 @@ export async function collectWebpage(mode = 'main', options = {}) {
 		}
 	}
 
-	// Detect code programming language from data attributes, class names, or headers.
+	// Detect code programming language from data attributes, class names, or parent wrappers.
 	function detectLanguage(el) {
-		const explicit =
-			el.dataset?.language || el.getAttribute('data-language') || el.getAttribute('data-lang');
-		if (explicit) return explicit.toLowerCase().trim();
 		const codeChild = el.querySelector('code');
-		const codeExplicit =
-			codeChild?.dataset?.language ||
-			codeChild?.getAttribute('data-language') ||
-			codeChild?.getAttribute('data-lang');
-		if (codeExplicit) return codeExplicit.toLowerCase().trim();
+		const candidates = [el, codeChild, el.parentElement].filter(Boolean);
+		for (const candidate of candidates) {
+			const explicit =
+				candidate.dataset?.language ||
+				candidate.getAttribute?.('data-language') ||
+				candidate.getAttribute?.('data-lang') ||
+				candidate.getAttribute?.('data-code-language') ||
+				candidate.getAttribute?.('data-prism-language') ||
+				candidate.getAttribute?.('data-shiki-language');
+			if (explicit) return explicit.toLowerCase().trim();
+		}
 
-		const className = `${el.className || ''} ${codeChild?.className || ''}`;
+		const className = candidates.map((c) => c.className || '').join(' ');
 		const m =
 			className.match(/(?:language|lang)-([a-z0-9_+-]+)/i) ||
 			className.match(/brush:\s*([a-z0-9_+-]+)/i) ||
-			className.match(/highlight-source-([a-z0-9_+-]+)/i);
+			className.match(/highlight-source-([a-z0-9_+-]+)/i) ||
+			className.match(/\bhljs\s+(?!ln\b|line\b)([a-z0-9_+-]+)/i);
 		if (m) return m[1].toLowerCase().trim();
 		return '';
 	}
@@ -506,7 +545,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 				if (tag === 'code' || tag === 'kbd' || tag === 'samp') {
 					inlines.push({ type: 'code', text: node.textContent ?? '' });
 				} else if (tag === 'a') {
-					const href = safeUrl(node.href);
+					const href = safeUrl(node.getAttribute('href') || node.href, node);
 					const linkLabel =
 						node.textContent?.trim() || node.getAttribute('aria-label') || node.title || 'Link';
 					if (href) {
@@ -593,7 +632,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 			const inlines = parseInlineNodes(inlineNodes);
 			const liText = inlines.map((i) => i.text).join('').trim() || cleanText(li);
 			const anchor = li.querySelector('a[href]');
-			const href = anchor ? safeUrl(anchor.href) : '';
+			const href = anchor ? safeUrl(anchor.getAttribute('href') || anchor.href, anchor) : '';
 
 			items.push({
 				text: liText,
@@ -803,9 +842,11 @@ export async function collectWebpage(mode = 'main', options = {}) {
 
 		// 11. Images & Captions
 		if (tag === 'img') {
-			const label = node.alt || node.title || '';
-			if (label) {
-				targetArray.push({ type: 'caption', text: label });
+			const label = (node.alt || node.title || '').trim();
+			const rawSrc = node.getAttribute('src') || node.currentSrc || node.src || '';
+			const src = rawSrc ? safeUrl(rawSrc, node) : '';
+			if (src || label) {
+				targetArray.push({ type: 'image', text: label, src });
 			}
 			markSubtreeConsumed(node);
 			return;
@@ -828,7 +869,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 				targetArray.push({
 					type: 'paragraph',
 					text: pText,
-					href: anchor ? safeUrl(anchor.href) : '',
+					href: anchor ? safeUrl(anchor.getAttribute('href') || anchor.href, anchor) : '',
 					inlines: inlines.length ? inlines : undefined
 				});
 			}
@@ -836,14 +877,31 @@ export async function collectWebpage(mode = 'main', options = {}) {
 			return;
 		}
 
-		// 13. Accessible Same-Origin Frames
+		// 13. Accessible Same-Origin Frames (and fallback link for cross-origin embeds)
 		if (tag === 'iframe' || tag === 'frame') {
+			let traversed = false;
 			try {
 				const doc = node.contentDocument;
 				if (doc && doc.body) {
 					traverse(doc.body, targetArray);
+					traversed = true;
 				}
 			} catch {}
+			if (!traversed) {
+				const rawSrc = node.getAttribute('src') || node.src || '';
+				const frameSrc = rawSrc ? safeUrl(rawSrc, node) : '';
+				const wAttr = node.getAttribute('width');
+				const hAttr = node.getAttribute('height');
+				const isTiny = (wAttr !== null && Number(wAttr) === 0) || (hAttr !== null && Number(hAttr) === 0);
+				if (frameSrc && !isTiny) {
+					crossOriginFramesSkipped++;
+					targetArray.push({
+						type: 'paragraph',
+						text: node.title?.trim() || 'Embedded content',
+						href: frameSrc
+					});
+				}
+			}
 			markSubtreeConsumed(node);
 			return;
 		}
@@ -891,7 +949,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 			targetArray.push({
 				type: 'paragraph',
 				text: directText,
-				href: anchor ? safeUrl(anchor.href) : '',
+				href: anchor ? safeUrl(anchor.getAttribute('href') || anchor.href, anchor) : '',
 				inlines: inlines.length ? inlines : undefined
 			});
 		}
@@ -906,7 +964,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 			const keys = new Set();
 			for (const a of root.querySelectorAll('a[href]')) {
 				if (!shown(a) || a.closest(ignoredSelector)) continue;
-				const href = safeUrl(a.href);
+				const href = safeUrl(a.getAttribute('href') || a.href, a);
 				const label = cleanText(a) || a.getAttribute('aria-label') || a.title || 'Link';
 				const key = `${label}|${href}`;
 				if (href && !keys.has(key)) {
@@ -919,6 +977,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 				? {
 						ok: true,
 						title: docTitle,
+						url: location.href,
 						blocks: [{ type: 'links', items: links }],
 						warnings: [],
 						message: ''
@@ -944,6 +1003,11 @@ export async function collectWebpage(mode = 'main', options = {}) {
 				if (scroller.scrollHeight > clientH * 1.3) {
 					const maxSweepTime = Date.now() + 6000;
 					let currentTop = scroller.scrollTop || 0;
+					if (currentTop > 0) {
+						currentTop = 0;
+						await setScrollerPos(0);
+						traverse(root, blocks);
+					}
 					const step = Math.max(400, Math.floor(clientH * 0.8));
 					let prevScrollTop = -1;
 
@@ -981,6 +1045,9 @@ export async function collectWebpage(mode = 'main', options = {}) {
 
 	if (hasLazyContent) {
 		warnings.push('Long or virtualized content outside the rendered page may be incomplete.');
+	}
+	if (crossOriginFramesSkipped > 0) {
+		warnings.push('Some cross-origin embedded frames could not be read directly; links were included where available.');
 	}
 
 	if (!deepCapture) {
@@ -1073,6 +1140,7 @@ export async function collectWebpage(mode = 'main', options = {}) {
 	return {
 		ok: true,
 		title,
+		url: location.href,
 		blocks,
 		warnings,
 		message: '',

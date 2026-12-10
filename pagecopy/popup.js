@@ -118,13 +118,52 @@ export function createPopupController(deps) {
 		}
 	}
 
+	async function copyTextToClipboard(text) {
+		try {
+			await clipboardApi.writeText(text);
+			return;
+		} catch (error) {
+			const isFocusError =
+				error?.name === 'NotAllowedError' ||
+				/not focused/i.test(String(error?.message || ''));
+			if (
+				!isFocusError ||
+				typeof doc.createElement !== 'function' ||
+				typeof doc.execCommand !== 'function' ||
+				!doc.body
+			) {
+				throw error;
+			}
+			doc.defaultView?.focus?.();
+			const textarea = doc.createElement('textarea');
+			textarea.value = text;
+			textarea.setAttribute('readonly', '');
+			textarea.style.position = 'fixed';
+			textarea.style.top = '-9999px';
+			textarea.style.left = '-9999px';
+			textarea.style.opacity = '0';
+			doc.body.appendChild(textarea);
+			textarea.focus?.();
+			textarea.select();
+			let copied = false;
+			try {
+				copied = doc.execCommand('copy');
+			} finally {
+				textarea.remove();
+			}
+			if (!copied) {
+				throw error;
+			}
+		}
+	}
+
 	async function writeToClipboard(result, format) {
 		if (!result?.ok) throw new Error(result?.message || 'No readable content found.');
 		const output = format === 'markdown' ? toMarkdown(result) : toPlainText(result);
 		if (!output.trim()) throw new Error('No readable content found in the page.');
 
 		setStatus('Copying to clipboard…');
-		await clipboardApi.writeText(output);
+		await copyTextToClipboard(output);
 
 		const meta = result.metadata;
 		let summary = `Copied ${output.length.toLocaleString()} characters`;

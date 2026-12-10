@@ -1,7 +1,7 @@
 {
 	"manifest_version": 3,
 	"name": "PageCopy",
-	"version": "1.1.0",
+	"version": "1.2.0",
 	"description": "Copy webpage, Notion, and PDF content as clean Markdown or Plain Text with preserved structure.",
 	"homepage_url": "https://pagecopy.taskdrift.in",
 	"icons": {

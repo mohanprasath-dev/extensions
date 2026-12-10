@@ -83,6 +83,13 @@ function formatBlock(block, markdown) {
 			}
 			return block?.href ? linkText({ text, href: block.href }, markdown) : text;
 		}
+		case "image": {
+			const src = clean(block.src);
+			if (!src) return text;
+			return markdown
+				? `![${text.replace(/[\[\]]/g, "\\$&")}](${src.replace(/[()]/g, "\\$&")})`
+				: `${text}${text ? " — " : ""}${src}`;
+		}
 		case "links":
 			return (block.items || []).map((item) => linkText(item, markdown)).filter(Boolean).join("\n");
 		case "page":
@@ -119,15 +126,23 @@ function formatBlock(block, markdown) {
 
 export function formatDocument(page, markdown = false) {
 	const title = clean(page?.title);
+	const url = clean(page?.url);
 	const blocks = Array.isArray(page?.blocks) ? page.blocks : [];
 	const parts = [];
-	if (title && !(blocks[0]?.type === "heading" && clean(blocks[0]?.text) === title)) {
+	const firstBlockIsTitle = blocks[0]?.type === "heading" && clean(blocks[0]?.text) === title;
+	if (title && !firstBlockIsTitle) {
 		parts.push(markdown ? `# ${title}` : title);
 	}
-	for (const block of blocks) {
+	if (url && !firstBlockIsTitle) {
+		parts.push(`Source: ${url}`);
+	}
+	blocks.forEach((block, index) => {
 		const output = formatBlock(block, markdown);
 		if (output) parts.push(output);
-	}
+		if (index === 0 && firstBlockIsTitle && url) {
+			parts.push(`Source: ${url}`);
+		}
+	});
 	return parts.join("\n\n").replace(/\n{3,}/g, "\n\n").trim();
 }
 
